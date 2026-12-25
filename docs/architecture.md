@@ -16,11 +16,13 @@ Chaque fiche (profil, envie, activité, humeur) porte un identifiant unique, sa 
 
 Le stockage ne connaît que des lignes `(genre, id, json)`. Ajouter un champ ne demande donc pas de migration : un champ absent prend sa valeur par défaut, à condition d'être déclaré en `set` et non en `init` (un essai le vérifie).
 
+À l'ouverture, un navigateur passe toutes les fiches en un seul JSON (`LireEnBloc`), ce qui évite des milliers d'allers-retours. Si une seule ne se lit pas, le carnet se relit ligne par ligne et ne perd qu'elle.
+
 Le chiffrement d'une sauvegarde se fait dans `lubie.js`, avec ce que tout navigateur fournit : .NET ne sait pas chiffrer dans un navigateur, et le même code sert ainsi sur Android.
 
 ## Ce qui vient de l'extérieur
 
-Un texte partagé ou un raccourci de l'icône devient une adresse de l'appli : `envies#nouvelle`, `envies#recue?sujet=...&texte=...`, `journal`. Sur Android, `MainActivity` la dépose dans `Demandes`, et le cadre s'y rend quand le carnet est ouvert. Sur le web, c'est le mode hors ligne (`service-worker.published.js`) qui lit le partage. Le texte passe après un dièse : cette partie d'une adresse n'est jamais envoyée au site.
+Un texte partagé ou un raccourci de l'icône devient une adresse de l'appli : `envies#nouvelle`, `envies#recue?sujet=...&texte=...`, `journal`, `humeur-1` à `humeur-5` (les soleils de l'écran d'accueil, `Soleils.cs`). Sur Android, `MainActivity` la dépose dans `Demandes`, et le cadre s'y rend quand le carnet est ouvert. Sur le web, c'est le mode hors ligne (`service-worker.published.js`) qui lit le partage. Le texte passe après un dièse : cette partie d'une adresse n'est jamais envoyée au site.
 
 ## La suite : le partage
 
@@ -34,7 +36,7 @@ Les humeurs resteront privées par défaut.
 
 ## Publier une version
 
-1. Monter `<Version>` dans `Directory.Build.props` et écrire la section correspondante de `NOUVEAUTES.md`.
+1. Monter `<Version>` dans `Directory.Build.props` et écrire la section correspondante de `NOUVEAUTES.md`. L'appli la montre une fois après la mise à jour : un essai vérifie qu'elle existe.
 2. Fusionner sur `main` : la version web part en ligne.
 3. Poser l'étiquette `v1.2.3` correspondante : GitHub compile, essaie et publie l'appli Android.
 
@@ -44,7 +46,7 @@ La clé de signature est dans les secrets du dépôt (`CLE_ANDROID`, `CLE_ANDROI
 
 - `outils/publier-web.py` : prépare le site.
 - `outils/demonstration.py` : écrit un carnet d'exemple.
-- `outils/captures.mjs` : se sert des écrans, les photographie et vérifie le mode hors ligne. Ses quatre parties peuvent tourner en même temps.
+- `outils/captures.mjs` : se sert des écrans, les photographie et vérifie le mode hors ligne. Ses cinq parties peuvent tourner en même temps.
 - `outils/essai-android.py` : se sert de l'appli sur un Android branché ou simulé, mise à jour depuis la version précédente comprise. Il efface les données de Lubie : pas sur un téléphone où l'on s'en sert.
 - `outils/icones.py` : dessine les icônes web.
 

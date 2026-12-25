@@ -53,6 +53,22 @@ public class CarnetTests
     }
 
     [Fact]
+    public async Task Un_appui_sur_l_ecran_d_accueil_se_defait()
+    {
+        var (carnet, horloge, stockage) = await Ouvrir();
+        await (await carnet.NoterDUnAppui(1))();
+        Assert.Empty(carnet.Humeurs);
+
+        await carnet.NoterHumeur(4, 3, "bien dormi");
+        await (await carnet.NoterDUnAppui(1))();
+        Assert.Equal((4, 3, "bien dormi"), (carnet.Humeurs[0].Niveau, carnet.Humeurs[0].Energie, carnet.Humeurs[0].Note));
+
+        horloge.Avancer(5);
+        await (await carnet.NoterDUnAppui(1))();
+        Assert.Equal(4, Assert.Single((await Rouvrir(stockage, horloge)).Humeurs).Niveau);
+    }
+
+    [Fact]
     public async Task Une_activite_garde_l_humeur_d_avant_et_d_apres()
     {
         var (carnet, horloge, _) = await Ouvrir();

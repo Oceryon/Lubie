@@ -16,6 +16,14 @@ public interface IAppareil
     void Oublier() { }
     /// <summary>Accorde ce qui entoure la page, barres du téléphone comprises.</summary>
     void SuivreLeTheme(Theme theme) { }
+    /// <summary>Ce qui menace le carnet sur cet appareil, dit à la personne ; vide si rien ne le menace.</summary>
+    Task<string?> MiseEnGarde() => Task.FromResult<string?>(null);
+    /// <summary>Où trouver une version plus récente, quand l'appli ne se met pas à jour seule.</summary>
+    string? PageDesVersions => null;
+    /// <summary>Vrai si l'écran d'accueil peut recevoir de quoi noter son humeur d'un appui.</summary>
+    bool SaitPoserLesSoleils => false;
+    /// <summary>Propose de les y poser ; faux si l'écran d'accueil refuse.</summary>
+    Task<bool> PoserLesSoleils() => Task.FromResult(false);
 }
 
 /// <summary>
@@ -159,12 +167,13 @@ public static class Installation
     /// <summary>
     /// Tout ce que les écrans attendent ; l'hôte ajoute son IStockage et son IAppareil.
     /// Le carnet est unique dans l'appli : la page web d'Android peut se charger deux fois au premier lancement,
-    /// et deux carnets ouverts en même temps créeraient chacun leur profil.
+    /// et deux carnets ouverts en même temps créeraient chacun leur profil. Les messages de même : dits dans la page
+    /// abandonnée, personne ne les lirait.
     /// </summary>
     public static IServiceCollection AjouterLubie(this IServiceCollection services) => services
         .AddSingleton(TimeProvider.System)
         .AddSingleton<Carnet>()
-        .AddScoped<Messages>()
+        .AddSingleton<Messages>()
         .AddSingleton<Moment>()
         .AddSingleton<Demandes>()
         .AddSingleton<Feuilles>()

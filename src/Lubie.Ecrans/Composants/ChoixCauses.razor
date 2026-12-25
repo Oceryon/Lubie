@@ -1,0 +1,18 @@
+@* Ce qui joue sur l'humeur : plusieurs réponses, ou aucune. *@
+<fieldset class="choix">
+    <legend>Qu'est-ce qui joue ?</legend>
+    <div class="choix-rangee">
+        @foreach (var c in Mots.ToutesLesCauses)
+        {
+            <label @key="c">
+                <input type="checkbox" checked="@Valeur.HasFlag(c)" @onchange="() => ValeurChanged.InvokeAsync(Valeur ^ c)" />
+                <span>@Mots.Nom(c)</span>
+            </label>
+        }
+    </div>
+</fieldset>
+
+@code {
+    [Parameter] public Causes Valeur { get; set; }
+    [Parameter] public EventCallback<Causes> ValeurChanged { get; set; }
+}

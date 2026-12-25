@@ -6,7 +6,7 @@
     <section class="bon-moment">
         <h2>Un bon moment, il y a @Mots.Depuis(Carnet.Aujourdhui.DayNumber - Carnet.JourDe(e.Le).DayNumber)</h2>
         @if (e.Activite is { } a) { <p>@a.Titre@(a.HumeurAvant < a.HumeurApres ? ". Ton humeur était montée." : "")</p> }
-        @if (Journal.Mots(e) is { Length: > 0 } mots) { <p class="note">« @mots »</p> }
+        @if (Journal.Mots(e) is { Length: > 0 } mots) { <p class="note">« @mots »</p> }
         <div class="actions">
             <button type="button" @onclick="() => _rang++">Un autre</button>
             <button type="button" class="lien" @onclick="() => Moment.SansBonMoment = Carnet.Aujourdhui">Pas aujourd'hui</button>

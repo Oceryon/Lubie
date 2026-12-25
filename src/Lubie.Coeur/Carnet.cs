@@ -92,6 +92,37 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
 
     private async Task Lire()
     {
+        if (!LireLeBloc(await stockage.LireEnBloc())) await LireLigneParLigne();
+
+        if (Profils.Count == 0)
+        {
+            var premier = Dater(new Profil { Nom = "Moi" });
+            await Enregistrer([premier]);
+            // Un carnet neuf n'a pas connu la version d'avant : rien n'y est nouveau.
+            Reglages = Reglages with { VersionVue = Nouveautes.Version };
+        }
+        if (!_profils.TryGetValue(Reglages.ProfilActif, out var actif) || actif.Supprimee)
+            await Regler(Reglages with { ProfilActif = Profils[0].Id });
+    }
+
+    /// <summary>Faux si une seule fiche ne se lit pas : ligne par ligne, on ne perdra qu'elle.</summary>
+    private bool LireLeBloc(byte[]? json)
+    {
+        if (json is null) return false;
+        Bloc bloc;
+        try { bloc = JsonSerializer.Deserialize(json, Json.Default.Bloc)!; }
+        catch (JsonException) { return false; }
+        foreach (var p in bloc.Profil) Garder(_profils, p);
+        foreach (var e in bloc.Envie) Garder(_envies, Assainir(e));
+        foreach (var a in bloc.Activite) Garder(_activites, Assainir(a));
+        foreach (var h in bloc.Humeur) Garder(_humeurs, Assainir(h));
+        Reglages = bloc.Reglages.LastOrDefault() ?? Reglages;
+        LignesIllisibles = bloc.Inconnues;
+        return true;
+    }
+
+    private async Task LireLigneParLigne()
+    {
         foreach (var ligne in await stockage.LireTout())
         {
             try
@@ -108,14 +139,6 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
             }
             catch (JsonException) { LignesIllisibles++; }
         }
-
-        if (Profils.Count == 0)
-        {
-            var premier = Dater(new Profil { Nom = "Moi" });
-            await Enregistrer([premier]);
-        }
-        if (!_profils.TryGetValue(Reglages.ProfilActif, out var actif) || actif.Supprimee)
-            await Regler(Reglages with { ProfilActif = Profils[0].Id });
     }
 
     /// <summary>Redessine les écrans : au retour dans l'appli, l'heure et le jour ont changé, pas les données.</summary>
@@ -124,15 +147,23 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
     // --- Humeurs
 
     /// <summary>Note l'humeur du moment, ou corrige celle qui vient d'être notée.</summary>
-    public async Task<Humeur> NoterHumeur(int niveau, int? energie = null, string? note = null)
+    public async Task<Humeur> NoterHumeur(int niveau, int? energie = null, string? note = null, Causes? causes = null)
     {
         var derniere = Humeurs.LastOrDefault(h => h.ActiviteId is null);
         var humeur = derniere is not null && Maintenant - derniere.Le < DelaiDeCorrection
-            ? derniere with { Niveau = niveau, Energie = energie ?? derniere.Energie, Note = note ?? derniere.Note, ModifieLe = Maintenant }
-            : Dater(new Humeur { ProfilId = Reglages.ProfilActif, Le = Maintenant, Niveau = niveau, Energie = energie, Note = note ?? "" });
+            ? derniere with { Niveau = niveau, Energie = energie ?? derniere.Energie, Note = note ?? derniere.Note, Causes = causes ?? derniere.Causes, ModifieLe = Maintenant }
+            : Dater(new Humeur { ProfilId = Reglages.ProfilActif, Le = Maintenant, Niveau = niveau, Energie = energie, Note = note ?? "", Causes = causes ?? Causes.Aucune });
         humeur = Assainir(humeur);
         await Enregistrer([humeur]);
         return humeur;
+    }
+
+    /// <summary>Note l'humeur du moment et rend de quoi s'en dédire : l'humeur qu'elle corrigeait revient, sinon rien ne reste.</summary>
+    public async Task<Func<Task>> NoterDUnAppui(int niveau)
+    {
+        var avant = Humeurs.LastOrDefault(h => h.ActiviteId is null);
+        var humeur = await NoterHumeur(niveau);
+        return () => Enregistrer([avant?.Id == humeur.Id ? avant with { ModifieLe = Maintenant } : Effacer(humeur)]);
     }
 
     /// <summary>Corrige une humeur du journal, ou en ajoute une à un moment passé.</summary>
@@ -362,9 +393,9 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
 
     private Fiche Effacer(Fiche fiche) => fiche switch
     {
-        Envie e => e with { Titre = "", Note = "", Supprimee = true, ModifieLe = Maintenant },
+        Envie e => e with { Titre = "", Note = "", PremierPas = "", Supprimee = true, ModifieLe = Maintenant },
         Activite a => a with { Titre = "", Note = "", HumeurAvant = null, HumeurApres = null, Supprimee = true, ModifieLe = Maintenant },
-        Humeur h => h with { Note = "", Niveau = 3, Energie = null, Supprimee = true, ModifieLe = Maintenant },
+        Humeur h => h with { Note = "", Niveau = 3, Energie = null, Causes = Causes.Aucune, Supprimee = true, ModifieLe = Maintenant },
         Profil p => p with { Nom = "", Supprimee = true, ModifieLe = Maintenant },
         _ => throw new ArgumentOutOfRangeException(nameof(fiche)),
     };
@@ -393,13 +424,18 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
 
     public Task MontrerLesBonsMoments(bool oui) => Regler(Reglages with { BonsMoments = oui });
 
+    /// <summary>Vrai une fois après chaque mise à jour, si elle apporte quelque chose à dire.</summary>
+    public bool NouveautesAMontrer => Reglages.VersionVue != Nouveautes.Version && Nouveautes.CetteVersion.Count > 0;
+
+    public Task NouveautesVues() => Regler(Reglages with { VersionVue = Nouveautes.Version });
+
     public Task ChangerDeTheme(Theme theme) => Regler(Reglages with { Theme = theme });
 
     /// <summary>Efface tout, sans trace, et repart d'un carnet neuf.</summary>
     public async Task ToutEffacer()
     {
         var premier = Dater(new Profil { Nom = "Moi" });
-        var reglages = new Reglages { ProfilActif = premier.Id, Theme = Reglages.Theme };
+        var reglages = new Reglages { ProfilActif = premier.Id, Theme = Reglages.Theme, VersionVue = Reglages.VersionVue };
         await stockage.Remplacer([Ranger(premier), Ranger(reglages)]);
         _profils.Clear();
         _envies.Clear();
@@ -577,7 +613,7 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
 
     private static Envie Assainir(Envie e) => e with
     {
-        Titre = Couper(e.Titre, TitreMaximum), Note = Couper(e.Note, NoteMaximum),
+        Titre = Couper(e.Titre, TitreMaximum), Note = Couper(e.Note, NoteMaximum), PremierPas = Couper(e.PremierPas, TitreMaximum),
         Minutes = Math.Clamp(e.Minutes, 5, 1440), Effort = Math.Clamp(e.Effort, 1, 3), Ardeur = Math.Clamp(e.Ardeur, 1, 3), Reports = Math.Max(0, e.Reports),
         Rythme = e.Rythme is { } r ? Math.Clamp(r, 1, 365) : null,
     };

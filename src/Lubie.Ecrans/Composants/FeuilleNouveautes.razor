@@ -1,0 +1,20 @@
+@inherits Ecran
+<Feuille @ref="_feuille" Titre="@($"Lubie {Nouveautes.Version}")">
+    <ul class="nouveautes">
+        @foreach (var n in Nouveautes.CetteVersion)
+        {
+            <li>@if (n.Nom.Length > 0) { <strong>@n.Nom</strong> }@n.Texte</li>
+        }
+    </ul>
+    <div class="actions"><button type="button" class="fort" @onclick="() => _feuille.Fermer()">Compris</button></div>
+</Feuille>
+
+@code {
+    private Feuille _feuille = null!;
+
+    public void Ouvrir()
+    {
+        _feuille.Ouvrir();
+        StateHasChanged();
+    }
+}

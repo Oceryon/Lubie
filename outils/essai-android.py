@@ -162,6 +162,60 @@ def reprise():
     dire("Une sauvegarde se reprend dans une appli neuve")
 
 
+def soleils_de_l_accueil():
+    """Posés depuis les réglages, ils notent l'humeur d'un appui, appli fermée ou ouverte."""
+    rouvrir("Réglages")
+    for _ in range(4):
+        if any(t == "Poser les soleils" for t, _, _ in ecran()):
+            break
+        adb("shell", "input", "swipe", "500", "1400", "500", "900", "300")
+    toucher("Poser les soleils")
+    time.sleep(3)
+    capturer("16-poser")
+    # Le bouton change de nom d'une version d'Android à l'autre.
+    noms = [t for t, _, _ in ecran() if t.lower() in ("add to home screen", "add automatically", "add")]
+    assert noms, f"rien pour poser les soleils : {[e[0] for e in ecran()]}"
+    toucher(noms[-1])
+    adb("shell", "input", "keyevent", "HOME")
+    time.sleep(3)
+    # Pas d'arrêt forcé : depuis Android 15, il grise ce que l'appli a posé jusqu'à sa prochaine ouverture.
+    adb("shell", "am", "kill", APPLI)
+    for _ in range(3):
+        if any(t == "Au plus haut" for t, _, _ in ecran()):
+            break
+        adb("shell", "input", "swipe", "900", "1000", "150", "1000", "200")
+        time.sleep(2)
+    capturer("17-soleils")
+    toucher("Au plus haut")
+    attendre("Noté : au plus haut", 60)
+    attendre("Annuler")
+    capturer("18-note")
+    toucher("Bilan")
+    adb("shell", "input", "keyevent", "HOME")
+    time.sleep(2)
+    toucher("Pas terrible")
+    attendre("Noté : pas terrible")
+    attendre("Comment ça va ?")
+    adb("shell", "cmd", "uimode", "night", "yes")
+    adb("shell", "input", "keyevent", "HOME")
+    time.sleep(3)
+    capturer("19-soleils-nuit")
+    adb("shell", "cmd", "uimode", "night", "no")
+    dire("Un soleil de l'écran d'accueil note l'humeur")
+
+
+def page_des_versions():
+    """L'appli n'a pas Internet : c'est le navigateur qui doit s'ouvrir."""
+    if "No activity" in adb("shell", "cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.VIEW", "-d", "https://github.com/"):
+        return dire("Pas de navigateur sur ce téléphone : page des versions non essayée")
+    rouvrir("Réglages")
+    tout_en_bas()
+    toucher("Voir la dernière version")
+    ailleurs()
+    capturer("20-versions")
+    dire("La page des versions s'ouvre dans le navigateur")
+
+
 def rouvrir(ecran_voulu):
     adb("shell", "am", "force-stop", APPLI)
     lancer()
@@ -282,6 +336,7 @@ def reprise_protegee():
     for _ in range(12):
         adb("shell", "input", "keyevent", "DEL")
     adb("shell", "input", "text", "essai-de-phrase")
+    time.sleep(2)  # Le bouton, éteint tant que le champ est vide, doit s'être rallumé : Entrée ne passe pas sans lui.
     adb("shell", "input", "keyevent", "ENTER")
     time.sleep(4)
     tout_en_haut()
@@ -319,6 +374,10 @@ def ailleurs():
 
 
 try:
+    # Un programme du simulateur qui cale poserait sa fenêtre par-dessus Lubie ; un changement de thème chasse celles déjà là.
+    adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+    adb("shell", "cmd", "uimode", "night", "yes")
+    adb("shell", "cmd", "uimode", "night", "no")
     if precedente:
         adb("install", "-r", precedente)
         lancer()
@@ -337,7 +396,11 @@ try:
         toucher("Bilan")
         toucher("Ouvrir le journal")
         attendre("Pas terrible")
-        dire("La mise à jour garde le carnet de la version précédente")
+        toucher("Maintenant")
+        tout_en_bas()
+        attendre("Lubie a changé")
+        capturer("0-a-change")
+        dire("La mise à jour garde le carnet de la version précédente, et dit ce qui change")
         adb("uninstall", APPLI)
 
     adb("install", "-r", apk)
@@ -407,7 +470,7 @@ try:
 
     # L'échec de l'un n'empêche pas de voir les suivants.
     rates = []
-    for essai in (partage_recu, raccourcis_de_l_icone, reprise, journal_emporte, limite_et_liste, clavier, sauvegarde_protegee, tout_effacer, reprise_protegee):
+    for essai in (partage_recu, raccourcis_de_l_icone, reprise, soleils_de_l_accueil, page_des_versions, journal_emporte, limite_et_liste, clavier, sauvegarde_protegee, tout_effacer, reprise_protegee):
         try:
             essai()
         except Exception as e:

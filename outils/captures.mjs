@@ -1,7 +1,7 @@
 // Ouvre Lubie dans un Chrome sans fenêtre, reprend le carnet d'exemple, photographie chaque écran,
 // puis coupe le réseau pour vérifier que l'appli s'ouvre toujours.
-//   node outils/captures.mjs <adresse> <demo.json> <dossier> [ecrans|carnet|journal|soin]
-// Sans dernier mot, les quatre parties à la suite ; avec, une seule, pour les lancer en même temps.
+//   node outils/captures.mjs <adresse> <demo.json> <dossier> [ecrans|carnet|journal|soin|neuf]
+// Sans dernier mot, les cinq parties à la suite ; avec, une seule, pour les lancer en même temps.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -62,7 +62,10 @@ const ecrire = async (champ, valeur) => {
     await attendre(300);
 };
 const verifier = async (expression, quoi) => { if (!await evaluer(expression)) throw new Error('Raté : ' + quoi); };
-const sansDebordement = async ou => verifier(`[...document.querySelectorAll('body *')].every(e => e.getBoundingClientRect().right <= 391)`, 'débordement sur ' + ou);
+const sansDebordement = async ou => {
+    const trop = await evaluer(`[...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1).map(e => e.tagName + '.' + e.className + ' ' + e.textContent.trim().slice(0, 40)).slice(0, 3).join(' | ')`);
+    if (trop) throw new Error(`Débordement sur ${ou} : ${trop}`);
+};
 
 async function essayerLeJournal() {
     await aller('./');
@@ -367,6 +370,124 @@ async function essayerLeSoin() {
     await verifier(contient('Jouer de la guitare') + ` && ` + contient('toutes les 2 semaines'), 'le carnet revenu');
     console.log('Bon moment, rythme, prévues, calendrier, recherche du journal et sauvegarde protégée marchent.');
 }
+
+async function essayerLeNeuf() {
+    // Ce qui joue sur l'humeur se dit, se relit et se retrouve.
+    await aller('./');
+    await verifier(`!document.querySelector('.page').innerText.includes('Lubie a changé')`, 'rien de nouveau dans un carnet neuf');
+    await evaluer(`document.querySelectorAll('.ciel input')[1].click()`);
+    await cliquer('Dire ce qui joue');
+    await cliquerLeChoix('Sommeil');
+    await cliquerLeChoix('Actualité');
+    await ecrire('.mot textarea', 'nuit hachée');
+    await sansDebordement('les causes');
+    await evaluer(`document.querySelector('.mot').scrollIntoView({ block: 'center' })`);
+    await photo('causes');
+    await cliquer('Garder');
+    await jusqua(`document.querySelector('.note-humeur')?.innerText === 'Sommeil, actualité «\\u00a0nuit hachée\\u00a0»'`, 'les causes notées');
+    await aller('journal');
+    await verifier(`document.querySelector('.journee .ligne').innerText.includes('sommeil, actualité')`, 'les causes au journal');
+    await evaluer(`document.querySelector('.journee .ligne').click()`);
+    await attendre(500);
+    await verifier(`document.querySelectorAll('dialog[open] input[type=checkbox]:checked').length === 2`, 'les causes dans la feuille');
+    await cliquerLeChoix('Actualité');
+    await cliquer('Enregistrer');
+    await jusqua(`!document.querySelector('.journee .ligne').innerText.includes('actualité')`, 'la cause retirée');
+
+    // Le bilan raconte et compare.
+    await aller('bilan');
+    await verifier(`/En bref\\s+Ton humeur [^\\n]+30 jours d'avant/.test(document.querySelector('.page').innerText) || ${contient('Ton plus beau jour')}`, 'le récit');
+    await verifier(`[...document.querySelectorAll('h2')].some(h => h.innerText === 'Ce qui joue') && ${contient('Sommeil')}`, 'le poids des causes');
+    await photo('en-bref');
+    await evaluer(`[...document.querySelectorAll('h2')].find(h => h.innerText === 'Ce qui joue').scrollIntoView({ block: 'start' })`);
+    await photo('ce-qui-joue');
+
+    // Un champ réécrit pendant qu'on y tape perd des lettres sur Android, où la page et le programme ne s'attendent pas.
+    const taper = async (champ, texte) => {
+        await evaluer(`(() => { const c = document.querySelector(${JSON.stringify(champ)}), v = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(c), 'value'); window.reecrit = 0;
+            Object.defineProperty(c, 'value', { configurable: true, get() { return v.get.call(this); }, set(x) { window.reecrit++; v.set.call(this, x); } }); c.focus(); })()`);
+        for (const lettre of texte) await dire('Input.insertText', { text: lettre });
+        await attendre(200);
+        await verifier(`document.querySelector(${JSON.stringify(champ)}).value === ${JSON.stringify(texte)}`, `le texte tapé dans ${champ}`);
+        const fois = await evaluer('window.reecrit');
+        if (fois) throw new Error(`Raté : ${champ} réécrit ${fois} fois pour ${texte.length} lettres`);
+    };
+    await aller('envies');
+    await taper('.ajout input', 'Goûter au jardin');
+    await cliquer('Ajouter');
+    await message('Envie notée');
+    // Vidé par l'appli, donc écrit une fois : la preuve que le compteur compte.
+    await verifier(`window.reecrit === 1`, 'le compteur de réécritures');
+    await verifier(`document.querySelector('.ajout input').value === '' && document.querySelector('.ajout button').disabled`, 'le champ vidé après l\'ajout');
+    await taper('.ajout input', 'Goûter');
+    await taper('input[type=search]', 'gouter');
+    await verifier(`document.querySelectorAll('.page > .liste li').length === 1`, 'la recherche tapée');
+    await cliquer('Coller une liste');
+    await taper('dialog[open] textarea', 'un');
+    await fermer();
+    await aller('journal');
+    await taper('input[type=search]', 'hachée');
+    await aller('reglages');
+    await cliquer('Faire une sauvegarde');
+    await evaluer(`document.querySelector('dialog[open] input[type=checkbox]').click()`);
+    await attendre(200);
+    await taper('dialog[open] input[type=password]', 'une phrase');
+    await evaluer(`document.querySelectorAll('dialog[open] input[type=checkbox]')[1].click()`);
+    await jusqua(`document.querySelector('dialog[open] input[type=text]')?.value === 'une phrase'`, 'le mot de passe montré');
+    await fermer();
+
+    // Le premier pas se note, puis se rappelle.
+    await aller('envies');
+    await ouvrirLaLigne('Jouer de la guitare');
+    await evaluer(`(() => { const c = [...document.querySelectorAll('dialog[open] .champ')].find(l => l.innerText.startsWith('Par quoi commencer')).querySelector('input'); c.value = 'Sortir la guitare'; c.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await photo('premier-pas');
+    await cliquer('Enregistrer');
+    await aller('./');
+    for (let i = 0; i < 4 && !await evaluer(contient('Pour commencer : sortir la guitare')); i++) await cliquer('Autres idées');
+    await verifier(contient('Pour commencer : sortir la guitare'), 'le premier pas proposé');
+    await evaluer(`[...document.querySelectorAll('.suggestion')].find(e => e.innerText.includes('Pour commencer')).scrollIntoView({ block: 'center' })`);
+    await photo('commencer');
+
+    // Les réglages d'une version d'avant : les nouveautés se montrent, une seule fois.
+    await evaluer(`new Promise(fini => { const o = indexedDB.open('thymos'); o.onsuccess = () => { const t = o.result.transaction('fiches', 'readwrite').objectStore('fiches');
+        t.get(['reglages', 'local']).onsuccess = e => { const f = e.target.result, r = JSON.parse(f.json); delete r.versionVue; f.json = JSON.stringify(r); t.put(f).onsuccess = () => { o.result.close(); fini(); }; }; }; })`);
+    await aller('./');
+    await jusqua(contient('Lubie a changé'), "l'annonce des nouveautés");
+    await evaluer(`[...document.querySelectorAll('.rappel')].at(-1).scrollIntoView({ block: 'center' })`);
+    await photo('a-change');
+    await cliquer('Voir');
+    await verifier(`document.querySelectorAll('dialog[open] .nouveautes li').length >= 3`, 'la liste des nouveautés');
+    await photo('nouveautes');
+    await cliquer('Compris');
+    await aller('./');
+    await verifier(`!${contient('Lubie a changé')}`, 'les nouveautés dites une seule fois');
+
+    // Petit écran, puis grands caractères, dans les deux thèmes : rien ne dépasse.
+    const pages = [['./', 'maintenant'], ['envies', 'envies'], ['activites', 'activites'], ['bilan', 'bilan'], ['journal', 'journal'], ['reglages', 'reglages']];
+    for (const [nom, largeur, taille, habit] of [['petit', 320, 100, 'light'], ['grand', 360, 130, 'dark']]) {
+        await dire('Emulation.setDeviceMetricsOverride', { width: largeur, height: 700, deviceScaleFactor: 2, mobile: true });
+        await theme(habit);
+        for (const [page, titre] of pages) {
+            await aller(page);
+            await evaluer(`document.documentElement.style.fontSize = '${taille}%'; document.querySelectorAll('details').forEach(d => d.open = true)`);
+            await attendre(300);
+            await sansDebordement(`${titre} (${nom})`);
+            await verifier(`[...document.querySelectorAll('.ligne > :first-child')].every(e => e.offsetWidth === 0 || e.offsetWidth >= 110)`, `un titre écrasé sur ${titre} (${nom})`);
+            await verifier(`[...document.querySelectorAll('.effets td')].every(e => e.offsetWidth === 0 || e.scrollWidth <= e.clientWidth + 1)`, `un chiffre coupé sur ${titre} (${nom})`);
+            const hauteur = await evaluer(`Math.min(document.documentElement.scrollHeight, 3200)`);
+            writeFileSync(join(dossier, `${nom}-${titre}.png`), Buffer.from((await dire('Page.captureScreenshot', { captureBeyondViewport: true, clip: { x: 0, y: 0, width: largeur, height: hauteur, scale: 1 } })).data, 'base64'));
+        }
+        await aller('envies');
+        await evaluer(`document.documentElement.style.fontSize = '${taille}%'`);
+        await ouvrirLaLigne('Jouer de la guitare');
+        await sansDebordement(`la fiche (${nom})`);
+        await photo(nom + '-fiche');
+        await fermer();
+    }
+    await dire('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await theme('light');
+    console.log('Causes, récit, premier pas, nouveautés, petit écran et grands caractères marchent.');
+}
 const cliquerLeChoix = async nom => { await evaluer(`[...document.querySelectorAll('.choix label')].find(l => l.innerText === ${JSON.stringify(nom)}).querySelector('input').click()`); await attendre(300); };
 
 let code = 0;
@@ -398,6 +519,7 @@ try {
     if (faire('carnet')) await essayerLeCarnet();
     if (faire('journal')) await essayerLeJournal();
     if (faire('soin')) await essayerLeSoin();
+    if (faire('neuf')) await essayerLeNeuf();
     if (faire('ecrans')) {
     await dire('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
     await attendre(300);

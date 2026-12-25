@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:gravity="center" android:paddingHorizontal="6dp" android:background="@drawable/soleils_fond">
+    <ImageView android:id="@+id/soleil_1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+        android:padding="6dp" android:scaleType="fitCenter" android:src="@drawable/soleil_1" android:contentDescription="Au plus bas" />
+    <ImageView android:id="@+id/soleil_2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+        android:padding="6dp" android:scaleType="fitCenter" android:src="@drawable/soleil_2" android:contentDescription="Pas terrible" />
+    <ImageView android:id="@+id/soleil_3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+        android:padding="6dp" android:scaleType="fitCenter" android:src="@drawable/soleil_3" android:contentDescription="Ça va" />
+    <ImageView android:id="@+id/soleil_4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+        android:padding="6dp" android:scaleType="fitCenter" android:src="@drawable/soleil_4" android:contentDescription="Bien" />
+    <ImageView android:id="@+id/soleil_5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+        android:padding="6dp" android:scaleType="fitCenter" android:src="@drawable/soleil_5" android:contentDescription="Au plus haut" />
+</LinearLayout>

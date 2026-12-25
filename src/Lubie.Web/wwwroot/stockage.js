@@ -10,12 +10,32 @@ function ouvrir() {
     });
 }
 
-export async function lireTout() {
+async function toutes() {
     const demande = (await ouvrir()).transaction('fiches').objectStore('fiches').getAll();
     return new Promise((oui, non) => {
-        demande.onsuccess = () => oui(demande.result.map(f => [f.genre, f.id, f.json]));
+        demande.onsuccess = () => oui(demande.result);
         demande.onerror = () => non(demande.error);
     });
+}
+
+export async function lireTout() {
+    return (await toutes()).map(f => [f.genre, f.id, f.json]);
+}
+
+// Les fiches sont déjà du JSON : mises bout à bout, elles n'en font qu'un, et passent en une fois.
+export async function lireEnBloc() {
+    const genres = { profil: [], envie: [], activite: [], humeur: [], reglages: [] };
+    let inconnues = 0;
+    for (const { genre, json } of await toutes()) Object.hasOwn(genres, genre) ? genres[genre].push(json) : inconnues++;
+    return new TextEncoder().encode(`{${Object.entries(genres).map(([nom, fiches]) => `"${nom}":[${fiches.join()}]`).join()},"inconnues":${inconnues}}`);
+}
+
+// Ce qui pourrait faire disparaître le carnet sans qu'on l'ait demandé.
+export async function menace() {
+    if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) return '';
+    // Tous les navigateurs d'un iPhone sont Safari en dessous.
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.vendor.startsWith('Apple')) return 'safari';
+    return await navigator.storage?.persisted?.() === false ? 'place' : '';
 }
 
 let protegee = false;

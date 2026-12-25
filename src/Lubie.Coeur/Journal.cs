@@ -18,9 +18,9 @@ public static class Journal
             .Select(g => new JourDeJournal(g.Key, [.. g]))];
     }
 
-    /// <summary>Les seuls moments dont le nom ou les mots contiennent ce qu'on cherche.</summary>
+    /// <summary>Les seuls moments dont le nom, les mots ou les causes contiennent ce qu'on cherche.</summary>
     public static IReadOnlyList<JourDeJournal> Chercher(IReadOnlyList<JourDeJournal> jours, string recherche) =>
-        [.. jours.Select(j => j with { Entrees = [.. j.Entrees.Where(e => Textes.Contient($"{e.Activite?.Titre} {e.Activite?.Note}{e.Humeur?.Note}", recherche))] })
+        [.. jours.Select(j => j with { Entrees = [.. j.Entrees.Where(e => Textes.Contient($"{e.Activite?.Titre} {e.Activite?.Note}{e.Humeur?.Note} {Coeur.Mots.Noms(e.Humeur?.Causes ?? Causes.Aucune)}", recherche))] })
             .Where(j => j.Entrees.Count > 0)];
 
     /// <summary>L'humeur moyenne d'un jour du journal ; vide s'il n'en porte aucune.</summary>

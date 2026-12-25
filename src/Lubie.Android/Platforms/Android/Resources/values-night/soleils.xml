@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Les couleurs de lubie.css. -->
+<resources>
+    <color name="soleils_fond">#1a2040</color>
+    <color name="soleils_soleil">#ffc24b</color>
+    <color name="soleils_horizon">#a3abca</color>
+</resources>

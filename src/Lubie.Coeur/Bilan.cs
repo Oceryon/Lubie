@@ -19,6 +19,8 @@ public sealed record Bilan(
     int RelevesAvantApres,
     IReadOnlyList<EnvieEndormie> Endormies,
     IReadOnlyList<JourDeSemaine> Semaine,
+    IReadOnlyList<PoidsDUneCause> Causes,
+    IReadOnlyList<string> Recit,
     bool PeriodeDifficile)
 {
     public const int JoursDeSommeil = 21;
@@ -90,6 +92,8 @@ public sealed record Bilan(
             Effet.De(faites).Fois,
             endormies,
             semaine,
+            PoidsDUneCause.De(humeurs),
+            Coeur.Recit.De(jours, [.. Enumerable.Range(0, nombreDeJours).Select(i => Resumer(debut.AddDays(i - nombreDeJours)))], faites, JourDe),
             quinzaine.Count >= 5 && quinzaine.Average(j => j.Moyenne!.Value) <= 1.8);
     }
 }

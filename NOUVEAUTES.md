@@ -1,5 +1,16 @@
 # Nouveautés
 
+## 1.5.0
+
+- **Noter depuis l'écran d'accueil** : sur Android, cinq soleils à poser à côté de tes applis. Un appui, et ton humeur est notée ; « Annuler » s'il est parti tout seul. Réglages, « Sur l'écran d'accueil ».
+- **Qu'est-ce qui joue ?** : sommeil, travail, amis... Une humeur peut dire ce qui pèse ou ce qui porte. Le bilan montre ce qui revient quand ton soleil est bas, et quand il est haut.
+- **En bref** : le bilan commence par quelques phrases, la période comparée à celle d'avant, ton plus beau jour, ce que tu as fait pour la première fois.
+- **Par quoi commencer ?** : une envie peut garder son premier pas, le plus petit geste pour s'y mettre. Lubie le rappelle, surtout les jours sans élan.
+- **Ce qui change** : après une mise à jour, Lubie dit une fois ce qu'elle apporte. Sur Android, les réglages mènent à la page des versions.
+- Sur le web, les réglages préviennent quand le navigateur peut effacer le carnet de lui-même, et disent comment l'éviter.
+- L'affichage tient sur les petits écrans et avec de grands caractères.
+- Un gros carnet s'ouvre un peu plus vite dans le navigateur.
+
 ## 1.4.0
 
 - **Sauvegarde protégée** : un mot de passe peut chiffrer le fichier, si tu le gardes dans un service en ligne ou l'envoies. Sans lui, personne ne peut le rouvrir. Seules les versions 1.4.0 et suivantes savent lire ces fichiers.

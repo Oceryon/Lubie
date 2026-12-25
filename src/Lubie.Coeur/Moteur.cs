@@ -87,6 +87,9 @@ public static class Moteur
         else if (envie.Effort == c.Energie) Compter(1.0, c.Energie switch { 1 => "peu d'effort demandé", 3 => "à la hauteur de ton énergie", _ => null });
         else Compter(0.5, envie.Effort == 1 && c.Humeur is <= 2 ? "facile à lancer" : null);
 
+        // Le premier pas : quand l'énergie ou le moral manque, savoir par quoi commencer suffit souvent.
+        if (envie.PremierPas.Length > 0 && (c.Energie == 1 || c.Humeur is <= 2)) Compter(0.6, "tu sais par quoi commencer");
+
         // L'élan : à quel point on en a envie.
         Compter(0.6 * (envie.Ardeur - 1), envie.Ardeur == 3 ? "tu en as très envie" : null);
 
@@ -119,7 +122,7 @@ public static class Moteur
         if (effet.Fois > 0)
             Compter(poids * effet.Prudent, effet.Parlant ? $"ton humeur est montée {effet.Hausses} fois sur {effet.Fois}" : null);
         else if (effetCategorie.Parlant)
-            Compter(poids * 0.5 * effetCategorie.Prudent, effetCategorie.Moyenne >= 0.5 ? $"« {Mots.Nom(envie.Categorie)} » te réussit" : null);
+            Compter(poids * 0.5 * effetCategorie.Prudent, effetCategorie.Moyenne >= 0.5 ? $"« {Mots.Nom(envie.Categorie)} » te réussit" : null);
 
         // Le temps : à choisir, autant le remplir.
         Compter(0.6 * envie.Minutes / Math.Max(1, c.Minutes));
