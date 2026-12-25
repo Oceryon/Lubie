@@ -43,8 +43,11 @@ jobs:
           "$outils/apksigner" verify --print-certs Thymos.apk
           "$outils/aapt2" dump badging Thymos.apk | grep -E "^package|dkVersion|native-code"
           "$outils/aapt2" dump permissions Thymos.apk | tee permissions.txt
+          "$outils/aapt2" dump xmltree --file AndroidManifest.xml Thymos.apk > manifeste.txt
+          grep -q "InitializationProvider" manifeste.txt
+          if grep -q "EmojiCompatInitializer" manifeste.txt; then echo "Le lien avec les services Google est revenu"; exit 1; fi
           # La promesse faite dans l'appli : pas d'accès à Internet.
-          ! grep -q "android.permission.INTERNET" permissions.txt
+          if grep -q "android.permission.INTERNET" permissions.txt; then echo "La permission Internet est revenue"; exit 1; fi
           ls -l Thymos.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -55,6 +58,16 @@ jobs:
     needs: apk
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Android 14, avec un moteur web de 2023. Sans les services Google : sur l'image qui les a, ils redémarrent
+          # peu après l'allumage, et Android ferme avec eux toute appli dont le moteur web leur a demandé une police.
+          - api: 34
+            image: default
+          - api: 36
+            image: google_apis
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -69,8 +82,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 34
-          target: google_apis
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.image }}
           arch: x86_64
           profile: pixel_6
           disable-animations: true
@@ -78,7 +91,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: captures
+          name: captures-${{ matrix.api }}
           path: captures
 
   version:

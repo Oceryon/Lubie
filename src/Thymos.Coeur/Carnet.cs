@@ -52,7 +52,10 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
         fiches.Values.Where(f => !f.Supprimee && f.ProfilId == Reglages.ProfilActif);
 
     /// <summary>Lit le carnet, une seule fois même si plusieurs écrans le demandent.</summary>
-    public Task Ouvrir() => _ouverture ??= Lire();
+    public Task Ouvrir()
+    {
+        lock (_ecriture) return _ouverture ??= Lire();
+    }
 
     private async Task Lire()
     {
