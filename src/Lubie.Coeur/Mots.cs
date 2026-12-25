@@ -100,5 +100,7 @@ public static class Mots
 
     public static string Compte(int nombre, string un, string plusieurs) => $"{nombre} {(nombre > 1 ? plusieurs : un)}";
 
+    public static string Minuscule(string texte) => char.ToLower(texte[0], Francais) + texte[1..];
+
     public static string Majuscule(string texte) => char.ToUpper(texte[0], Francais) + texte[1..];
 }

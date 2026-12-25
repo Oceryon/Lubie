@@ -34,7 +34,7 @@ public class LectureEnBlocTests
     public async Task Le_bloc_rend_le_meme_carnet()
     {
         var (carnet, horloge, stockage) = await Ouvrir();
-        await carnet.Enregistrer(new Envie { Titre = "Forêt", Note = "« à côté »" });
+        await carnet.Enregistrer(new Envie { Titre = "Forêt", Note = "« à côté »" });
         await carnet.AjouterLibre("Sieste", Categorie.SeReposer, carnet.Aujourdhui, true, 4);
         await carnet.NoterHumeur(2, 1, "mal dormi", Causes.Sommeil | Causes.Travail);
         await carnet.ChangerDeTheme(Theme.Sombre);
@@ -158,9 +158,9 @@ public class RecitTests
             [Faite("Marcher", -3), Faite("marcher ", 0), Faite("Marcher", 1), Faite("Escalade", 1), Faite("Tir à l'arc", 3)], JourDe);
         Assert.Equal(
         [
-            "Ton plus beau jour : mardi 2 juin, avec « Marcher » et « Escalade ».",
-            "Ce que tu as fait le plus souvent : « Marcher », 2 fois.",
-            "Pour la première fois : « Escalade » et « Tir à l'arc ».",
+            "Ton plus beau jour : mardi 2 juin, avec « Marcher » et « Escalade ».",
+            "Ce que tu as fait le plus souvent : « Marcher », 2 fois.",
+            "Pour la première fois : « Escalade » et « Tir à l'arc ».",
         ], phrases);
     }
 
@@ -169,7 +169,7 @@ public class RecitTests
     {
         var (carnet, _, _) = await Ouvrir();
         for (var i = 1; i <= 2; i++) await carnet.AjouterLibre("Marcher", Categorie.Bouger, carnet.Aujourdhui.AddDays(-i), true, null);
-        Assert.Equal("Ce que tu as fait le plus souvent : « Marcher », 2 fois.", Assert.Single(carnet.FaireLeBilan(14).Recit));
+        Assert.Equal("Ce que tu as fait le plus souvent : « Marcher », 2 fois.", Assert.Single(carnet.FaireLeBilan(14).Recit));
     }
 }
 

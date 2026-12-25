@@ -22,6 +22,13 @@
         <div><strong>@Mots.Humeur((int)Math.Round(moyenne, MidpointRounding.AwayFromZero))</strong><small>en moyenne, @moyenne.ToString("0.0", Mots.Francais) sur 5</small></div>
         <div><strong>@bilan.ActivitesFaites</strong><small>@(bilan.ActivitesFaites > 1 ? "activités faites" : "activité faite")</small></div>
     </div>
+    @if (bilan.Recit.Count > 0)
+    {
+        <section>
+            <h2>En bref</h2>
+            @foreach (var phrase in bilan.Recit) { <p>@phrase</p> }
+        </section>
+    }
     <section>
         <h2>La course de ton soleil</h2>
         <CourbeHumeur Jours="bilan.Jours" Aujourdhui="Carnet.Aujourdhui" />
@@ -56,6 +63,23 @@ else
         <TableEffets Titre="Par genre" Quoi="Genre" Effets="bilan.ParCategorie" />
     }
 </section>
+
+@if (bilan.Causes.Count > 0)
+{
+    <section>
+        <h2>Ce qui joue</h2>
+        <p class="discret">Depuis le début, ton humeur quand tu notes une cause, comparée aux fois où tu en notes d'autres.</p>
+        <table class="effets">
+            <thead><tr><th scope="col">Cause</th><th scope="col">Notée</th><th scope="col">Humeur, avec et sans</th></tr></thead>
+            <tbody>
+                @foreach (var p in bilan.Causes)
+                {
+                    <tr><th scope="row">@Mots.Nom(p.Cause)</th><td>@p.Fois fois</td><td class="nombre">@p.Avec.ToString("0.0", Mots.Francais) contre @p.Sans.ToString("0.0", Mots.Francais)</td></tr>
+                }
+            </tbody>
+        </table>
+    </section>
+}
 
 @if (bilan.Endormies.Count > 0)
 {

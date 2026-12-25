@@ -95,6 +95,12 @@ internal sealed class Telephone : IAppareil
 {
     public string OuSontLesDonnees => "Tout reste sur ce téléphone, dans l'appli. La désinstaller efface le carnet.";
 
+    public string PageDesVersions => "https://github.com/Oceryon/Lubie/releases/latest";
+
+    public bool SaitPoserLesSoleils => true;
+
+    public Task<bool> PoserLesSoleils() => MainThread.InvokeOnMainThreadAsync(() => Soleils.Proposer(Platform.CurrentActivity ?? global::Android.App.Application.Context));
+
     public async Task Remettre(string nom, string contenu, string type, string titre)
     {
         var chemin = Path.Combine(FileSystem.CacheDirectory, nom);

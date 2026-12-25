@@ -1,0 +1,24 @@
+@inherits Ecran
+@* Une fois après chaque mise à jour, en bas de « Maintenant » : ce qu'elle apporte. *@
+@if (Carnet.NouveautesAMontrer)
+{
+    <section class="soutien rappel">
+        <h2>Lubie a changé</h2>
+        <p>@(string.Join(", ", Nouveautes.CetteVersion.Where(n => n.Nom.Length > 0).Select(n => n.Nom.TrimEnd(' ', '\u00a0', '?')).Take(3).Select((n, i) => i == 0 ? n : Mots.Minuscule(n))))...</p>
+        <div class="actions">
+            <button type="button" class="fort" @onclick="Voir">Voir</button>
+            <button type="button" class="lien" @onclick="Carnet.NouveautesVues">Plus tard, dans les réglages</button>
+        </div>
+    </section>
+}
+<FeuilleNouveautes @ref="_nouveautes" />
+
+@code {
+    private FeuilleNouveautes _nouveautes = null!;
+
+    private async Task Voir()
+    {
+        _nouveautes.Ouvrir();
+        await Carnet.NouveautesVues();
+    }
+}

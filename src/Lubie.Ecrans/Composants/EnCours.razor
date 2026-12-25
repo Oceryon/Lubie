@@ -5,6 +5,7 @@
     <section class="encours" @key="a.Id">
         <p class="discret">En cours depuis @Debut(a)</p>
         <h2>@a.Titre</h2>
+        @if (Carnet.Envie(a.EnvieId) is { PremierPas.Length: > 0 } e) { <p class="note">Pour commencer : @Mots.Minuscule(e.PremierPas)</p> }
         @if (Carnet.Envie(a.EnvieId) is { Note.Length: > 0 } envie) { <p class="note"><TexteLie Texte="@envie.Note" /></p> }
         @if (a.Note.Length > 0) { <p class="note"><TexteLie Texte="@a.Note" /></p> }
         <div class="actions">

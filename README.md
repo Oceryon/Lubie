@@ -12,10 +12,12 @@ Jusqu'à la version 1.1.0, l'appli s'appelait Thymos.
 
 ## Ce que ça fait
 
-- **Maintenant** : tu places le soleil à la hauteur de ton humeur, tu dis ton énergie et ton temps. Trois idées sortent de ta réserve, avec la raison de chacune quand il y en a une.
-- **Envies** : la réserve. Un nom suffit ; durée, effort, lieu, compagnie, budget, moment de la journée et date limite se précisent si tu veux. Une liste tenue ailleurs se colle d'un coup.
+- **Maintenant** : tu places le soleil à la hauteur de ton humeur, tu dis ton énergie et ton temps. Trois idées sortent de ta réserve, avec la raison de chacune quand il y en a une. Tu peux dire aussi ce qui joue : sommeil, travail, amis...
+- **Envies** : la réserve. Un nom suffit ; durée, effort, lieu, compagnie, budget, moment de la journée, date limite et premier pas se précisent si tu veux. Une liste tenue ailleurs se colle d'un coup.
 - **Activités** : ce que tu prévois, ce que tu fais, et ce que ça t'a fait.
-- **Bilan** : la courbe de ton humeur, les activités qui la font monter ou descendre, ta semaine type, les envies qui dorment. De là s'ouvre le **journal**, où tout se relit, se cherche, se corrige et s'emporte en fichier texte.
+- **Bilan** : la période en quelques phrases, la courbe de ton humeur, ce qui pèse et ce qui porte, les activités qui la font monter ou descendre, ta semaine type, les envies qui dorment. De là s'ouvre le **journal**, où tout se relit, se cherche, se corrige et s'emporte en fichier texte.
+
+Sur Android, cinq soleils se posent sur l'écran d'accueil : un appui note ton humeur.
 
 Un texte ou un lien partagé depuis une autre appli devient une envie (Android, et version web installée avec Chrome ou Edge). Les changements de chaque version sont dans [`NOUVEAUTES.md`](NOUVEAUTES.md).
 

@@ -46,7 +46,7 @@ public static class Recit
     private static string Chiffre(double moyenne) => moyenne.ToString("0.0", Mots.Francais);
 
     /// <summary>Les titres sont de la main de la personne : les guillemets évitent d'avoir à les accorder à la phrase.</summary>
-    private static string Entre(string titre) => $"« {titre} »";
+    private static string Entre(string titre) => $"« {titre} »";
 
     private static string Liste(IReadOnlyList<string> titres) => titres.Count == 1
         ? Entre(titres[0])

@@ -40,8 +40,12 @@ for i, (titre, genre, minutes, effort, ardeur, lieu, effet, attente) in enumerat
                         minutes=minutes, effort=effort, ardeur=ardeur, lieu=lieu,
                         note="Horaires sur https://exemple.fr/expo." if titre == "Voir l'expo photo" else "",
                         jusquAu=JOURS_LIMITES.get(titre), reports=3 if titre == "Lire le roman offert à Noël" else 0,
+                        premierPas="Appeler la salle" if titre == "Essayer l'escalade" else "",
                         creneau="Soir" if titre.startswith("Cuisiner") else "PeuImporte", rythme=7 if titre.startswith("Marcher") else None))
 
+# Un hasard à part : le reste du carnet d'exemple ne change pas quand on y ajoute quelque chose.
+causes = random.Random(3)
+BASSES, HAUTES = ["Sommeil", "Travail", "Argent"], ["Amis", "Famille", "Meteo"]
 niveau = 3.0
 for jour in range(45, 0, -1):
     if alea.random() < .18:
@@ -50,7 +54,8 @@ for jour in range(45, 0, -1):
     niveau = min(4.6, max(1.6, niveau + alea.gauss(.04, .7)))
     avant = round(niveau)
     humeurs.append(fiche(f"demo-humeur-{jour}", quand, le=date(quand), niveau=avant, energie=alea.randint(1, 3),
-                          note=alea.choice(MOTS) if alea.random() < .3 else ""))
+                          note=alea.choice(MOTS) if alea.random() < .3 else "",
+                          causes=", ".join(sorted({causes.choice(BASSES if avant <= 2 else HAUTES), causes.choice(BASSES + HAUTES)})) if causes.random() < .7 else "Aucune"))
     if alea.random() < .5:
         i = alea.randrange(4)
         apres = min(5, max(1, round(avant + ENVIES[i][6] + alea.gauss(0, .4))))

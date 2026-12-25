@@ -15,19 +15,20 @@
     @if (_ecrit)
     {
         <div class="mot">
+            <ChoixCauses @bind-Valeur="_causes" />
             <label class="champ">Un mot sur ce moment
                 <textarea rows="2" maxlength="2000" @bind="_mot"></textarea>
             </label>
             <button type="button" @onclick="GarderLeMot">Garder</button>
         </div>
     }
-    else if (humeur.Note.Length > 0)
+    else if (humeur.Note.Length > 0 || humeur.Causes != Causes.Aucune)
     {
-        <button type="button" class="lien note-humeur" @onclick="EcrireUnMot">« @humeur.Note »</button>
+        <button type="button" class="lien note-humeur" @onclick="EcrireUnMot">@Mots.Noms(humeur.Causes) @(humeur.Note.Length > 0 ? $"« {humeur.Note} »" : "")</button>
     }
     else
     {
-        <button type="button" class="lien" @onclick="EcrireUnMot">Ajouter un mot</button>
+        <button type="button" class="lien" @onclick="EcrireUnMot">Dire ce qui joue</button>
     }
 }
 
@@ -93,6 +94,7 @@
                         <h3>@s.Envie.Titre</h3>
                         <p class="discret">@Listes.Resume(s.Envie, Carnet.Aujourdhui)</p>
                         @if (s.Envie.Note.Length > 0) { <p class="note"><TexteLie Texte="@s.Envie.Note" /></p> }
+                        @if (s.Envie.PremierPas.Length > 0) { <p>Pour commencer : @Mots.Minuscule(s.Envie.PremierPas)</p> }
                         @if (s.Raisons.Count > 0)
                         {
                             <p class="raisons">@Mots.Majuscule(string.Join(", ", s.Raisons))</p>
@@ -100,6 +102,7 @@
                         @if (s.Envie.Reports >= ReportsAvantDeDemander)
                         {
                             <p class="discret">Repoussée @s.Envie.Reports fois. Toujours envie ?
+                                @if (s.Envie.PremierPas.Length == 0) { <button type="button" class="lien" @onclick="() => _fiche.Ouvrir(s.Envie)">Trouver par quoi commencer</button> }
                                 <button type="button" class="lien" @onclick='() => Supprimer(s.Envie, "Envie laissée partir")'>La laisser partir</button></p>
                         }
                         <div class="actions">
@@ -119,6 +122,7 @@
 </section>
 
 <RappelSauvegarde />
+<QuoiDeNeuf />
 
 <FeuilleJour @ref="_jour" />
 <FeuilleIdees @ref="_idees" />
@@ -131,6 +135,7 @@
     private const int ReportsAvantDeDemander = 3;
     private bool _ecrit;
     private string _mot = "";
+    private Causes _causes;
 
     private Humeur? Humeur => Carnet.HumeurRecente;
 
@@ -138,12 +143,12 @@
 
     private Task NoterEnergie(int? energie) => Carnet.NoterHumeur(Humeur!.Niveau, energie);
 
-    private void EcrireUnMot() => (_ecrit, _mot) = (true, Humeur?.Note ?? "");
+    private void EcrireUnMot() => (_ecrit, _mot, _causes) = (true, Humeur?.Note ?? "", Humeur?.Causes ?? Causes.Aucune);
 
     private async Task GarderLeMot()
     {
         _ecrit = false;
-        if (Humeur is { } humeur) await Carnet.NoterHumeur(humeur.Niveau, note: _mot);
+        if (Humeur is { } humeur) await Carnet.NoterHumeur(humeur.Niveau, note: _mot, causes: _causes);
     }
 
     /// <summary>Un filtre changé, et les idées écartées méritent une seconde chance.</summary>

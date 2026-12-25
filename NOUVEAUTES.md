@@ -2,7 +2,7 @@
 
 ## 1.5.0
 
-- **Noter depuis l'écran d'accueil** (Android) : cinq soleils à poser à côté de tes applis. Un appui, et ton humeur est notée. Réglages, « Sur l'écran d'accueil ».
+- **Noter depuis l'écran d'accueil** : sur Android, cinq soleils à poser à côté de tes applis. Un appui, et ton humeur est notée. Réglages, « Sur l'écran d'accueil ».
 - **Qu'est-ce qui joue ?** : sommeil, travail, amis... Une humeur peut dire ce qui pèse ou ce qui porte. Le bilan montre ce qui revient quand ton soleil est bas, et quand il est haut.
 - **En bref** : le bilan commence par quelques phrases, la période comparée à celle d'avant, ton plus beau jour, ce que tu as fait pour la première fois.
 - **Par quoi commencer ?** : une envie peut garder son premier pas, le plus petit geste pour s'y mettre. Lubie le rappelle, surtout les jours sans élan.

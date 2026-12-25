@@ -50,7 +50,7 @@
                     @if (e.Humeur is { } h)
                     {
                         <button type="button" class="ligne" @onclick="() => _humeur.Ouvrir(h)">
-                            <span><strong>@Mots.Humeur(h.Niveau)</strong><small>@Heure(h.Le)@(h.Energie is { } n ? $", énergie {Mots.Energie(n).ToLower(Mots.Francais)}" : "")</small>
+                            <span><strong>@Mots.Humeur(h.Niveau)</strong><small>@Heure(h.Le)@(h.Energie is { } n ? $", énergie {Mots.Energie(n).ToLower(Mots.Francais)}" : "")@(h.Causes != Causes.Aucune ? $", {Mots.Minuscule(Mots.Noms(h.Causes))}" : "")</small>
                                 @if (h.Note.Length > 0) { <span class="mots">@h.Note</span> }</span>
                             <Astre Niveau="h.Niveau" />
                         </button>
@@ -77,7 +77,7 @@
 <Feuille @ref="_emporter" Titre="Emporter le journal">
     <p>Un fichier texte, à relire, à imprimer ou à montrer à quelqu'un de confiance. Il est en clair : fais attention à qui le reçoit.</p>
     <Choix Libelle="Depuis" Options="@([(30, "30 jours"), (91, "3 mois"), (0, "Le début")])" @bind-Valeur="_periode" />
-    <label class="case"><input type="checkbox" @bind="_avecLesNotes" /><span>Avec les mots que j'y ai laissés</span></label>
+    <label class="case"><input type="checkbox" @bind="_avecLesNotes" /><span>Avec les mots que j'y ai laissés et ce qui jouait</span></label>
     <div class="actions"><button type="button" class="fort" @onclick="Emporter">Créer le fichier</button></div>
 </Feuille>
 <FeuilleHumeur @ref="_humeur" />

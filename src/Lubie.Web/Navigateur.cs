@@ -23,8 +23,19 @@ internal sealed class StockageIndexedDb(IJSRuntime js) : IStockage
         await (await Module).InvokeVoidAsync("ecrire", lignes.Select(l => new[] { l.Genre, l.Id, l.Json }).ToArray(), vider);
 }
 
-internal sealed class Navigateur(Script script) : IAppareil
+internal sealed class Navigateur(Script script, IJSRuntime js) : IAppareil
 {
+    public async Task<string?> MiseEnGarde()
+    {
+        await using var module = await js.InvokeAsync<IJSObjectReference>("import", "./stockage.js");
+        return await module.InvokeAsync<string>("menace") switch
+        {
+            "safari" => "Safari efface les données d'un site laissé sept jours sans visite. Pose Lubie sur ton écran d'accueil : Partager, puis « Sur l'écran d'accueil » (ou « Ajouter au Dock »). Fais une sauvegarde avant : l'appli posée a son propre carnet, vide.",
+            "place" => "Ce navigateur peut effacer le carnet s'il manque de place. Installer Lubie depuis son menu l'évite en général ; une sauvegarde te protège dans tous les cas.",
+            _ => null,
+        };
+    }
+
     public string OuSontLesDonnees => "Tout reste dans ce navigateur, sur cet appareil. Vider les données du site efface le carnet.";
     public Task Remettre(string nom, string contenu, string type, string titre) => script.Appeler("telecharger", nom, contenu, type);
 }

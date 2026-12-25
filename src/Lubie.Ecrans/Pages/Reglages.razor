@@ -29,14 +29,24 @@
            Valeur="Carnet.Reglages.Theme" ValeurChanged="Carnet.ChangerDeTheme" />
 </section>
 
+@if (Appareil.SaitPoserLesSoleils)
+{
+    <section>
+        <h2>Sur l'écran d'accueil</h2>
+        <p class="discret">Cinq soleils à poser à côté de tes applis : un appui note ton humeur. Ils ne montrent rien de ton carnet.</p>
+        <button type="button" @onclick="PoserLesSoleils">Poser les soleils</button>
+    </section>
+}
+
 <section>
     <h2>Quand ça ne va pas</h2>
-    <label class="case"><input type="checkbox" checked="@Carnet.Reglages.BonsMoments" @onchange="e => Carnet.MontrerLesBonsMoments(e.Value is true)" /><span>Me rappeler un bon moment<small>Tiré de ton journal, à l'écran « Maintenant », quand ton humeur est basse.</small></span></label>
+    <label class="case"><input type="checkbox" checked="@Carnet.Reglages.BonsMoments" @onchange="e => Carnet.MontrerLesBonsMoments(e.Value is true)" /><span>Me rappeler un bon moment<small>Tiré de ton journal, à l'écran « Maintenant », quand ton humeur est basse.</small></span></label>
 </section>
 
 <section>
     <h2>Tes données</h2>
     <p>@Appareil.OuSontLesDonnees Lubie n'envoie rien, à personne. Personne d'autre que toi n'en a donc de copie : garde une sauvegarde.</p>
+    @if (_miseEnGarde is not null) { <p class="soutien garde">@_miseEnGarde</p> }
     <div class="actions">
         <button type="button" class="fort" @onclick="() => _sauvegarde.Ouvrir()">Faire une sauvegarde</button>
         <label class="bouton">Reprendre une sauvegarde<InputFile OnChange="Importer" /></label>
@@ -51,7 +61,12 @@
 
 <section>
     <h2>À propos</h2>
-    <p>Lubie @Version. Une lubie, c'est une envie qui prend d'un coup. Autant la noter.</p>
+    <p>Lubie @Nouveautes.Version. Une lubie, c'est une envie qui prend d'un coup. Autant la noter.</p>
+    <div class="actions">
+        @if (Nouveautes.CetteVersion.Count > 0) { <button type="button" @onclick="() => _nouveautes.Ouvrir()">Ce qui change</button> }
+        @if (Appareil.PageDesVersions is { } versions) { <a class="bouton" href="@versions" target="_blank" rel="noopener">Voir la dernière version</a> }
+    </div>
+    @if (Appareil.PageDesVersions is not null) { <p class="discret">Lubie n'a pas accès à Internet : elle ne peut pas savoir s'il y en a une plus récente. La page s'ouvre dans ton navigateur.</p> }
     <p class="discret">Ce n'est pas un outil médical. Si tu vas mal, le <a href="tel:3114">3114</a> répond jour et nuit, gratuitement.</p>
     <p class="discret">Logiciel libre sous licence GPL 3, code sur <a href="https://github.com/Oceryon/Lubie" target="_blank" rel="noopener">GitHub</a>.</p>
 </section>
@@ -71,6 +86,7 @@
 </Feuille>
 
 <FeuilleSauvegarde @ref="_sauvegarde" />
+<FeuilleNouveautes @ref="_nouveautes" />
 <Feuille @ref="_protegee" Titre="Sauvegarde protégée">
     <form @onsubmit="OuvrirLaProtegee">
         <label class="champ">Son mot de passe
@@ -95,13 +111,20 @@
 
     private Feuille _profil = null!, _effacer = null!, _protegee = null!;
     private FeuilleSauvegarde _sauvegarde = null!;
+    private FeuilleNouveautes _nouveautes = null!;
+    private string? _miseEnGarde;
     private string _fichier = "", _mot = "";
     private bool _montre, _refus, _occupee;
     private Profil? _modifie;
     private string _nom = "";
     private bool _confirme;
 
-    private static string Version => typeof(Carnet).Assembly.GetName().Version?.ToString(3) ?? "";
+    protected override async Task OnInitializedAsync() => _miseEnGarde = await Appareil.MiseEnGarde();
+
+    private async Task PoserLesSoleils()
+    {
+        if (!await Appareil.PoserLesSoleils()) Messages.Dire("Ton écran d'accueil ne le permet pas. Cherche Lubie dans ses widgets.");
+    }
 
     private void Modifier(Profil? profil)
     {

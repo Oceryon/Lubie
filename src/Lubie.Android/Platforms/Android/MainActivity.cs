@@ -68,8 +68,9 @@ public class MainActivity : MauiAppCompatActivity
         var adresse = message.Action switch
         {
             Intent.ActionSend => $"envies#recue?sujet={Champ(message, Intent.ExtraSubject)}&texte={Champ(message, Intent.ExtraText)}",
-            // Une autre appli peut envoyer ce message : seules nos deux adresses passent.
-            Raccourci when message.GetStringExtra(Adresse) is "envies#nouvelle" or "journal" => message.GetStringExtra(Adresse),
+            // Une autre appli peut envoyer ce message : seules nos adresses passent. Au pire, elle noterait une humeur, et cela se verrait.
+            Raccourci when message.GetStringExtra(Adresse) is "envies#nouvelle" or "journal"
+                or "humeur-1" or "humeur-2" or "humeur-3" or "humeur-4" or "humeur-5" => message.GetStringExtra(Adresse),
             _ => null,
         };
         if (adresse is not null) IPlatformApplication.Current?.Services.GetRequiredService<Demandes>().Aller(adresse);
@@ -82,6 +83,10 @@ public class MainActivity : MauiAppCompatActivity
         return Uri.EscapeDataString(texte.Length > 2000 ? texte[..2000] : texte);
     }
 
+    /// <summary>De quoi ouvrir Lubie à cet endroit, depuis le menu de l'icône ou les soleils de l'écran d'accueil.</summary>
+    internal static Intent MessageDeRaccourci(Context contexte, string adresse) =>
+        new Intent(contexte, typeof(MainActivity)).SetAction(Raccourci).PutExtra(Adresse, adresse);
+
     /// <summary>Le menu de l'icône, quand on appuie longuement dessus.</summary>
     private void PoserLesRaccourcis()
     {
@@ -89,7 +94,7 @@ public class MainActivity : MauiAppCompatActivity
         ShortcutInfo Un(string id, string nom, string adresse) => new ShortcutInfo.Builder(this, id)
             .SetShortLabel(nom)
             .SetIcon(Icon.CreateWithResource(this, ApplicationInfo!.Icon))
-            .SetIntent(new Intent(this, typeof(MainActivity)).SetAction(Raccourci).PutExtra(Adresse, adresse))
+            .SetIntent(MessageDeRaccourci(this, adresse))
             .Build();
         raccourcis.SetDynamicShortcuts([Un("nouvelle", "Nouvelle envie", "envies#nouvelle"), Un("journal", "Journal", "journal")]);
     }

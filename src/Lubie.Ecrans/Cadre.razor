@@ -68,6 +68,11 @@ else if (_ouvert)
         if (Demandes.Prendre() is { } adresse)
         {
             await Script.Appeler("toutFermer");
+            if (adresse.StartsWith("humeur-", StringComparison.Ordinal))
+            {
+                await NoterDepuisLAccueil(adresse);
+                adresse = "";
+            }
             var diese = adresse.IndexOf('#');
             if (diese >= 0 && adresse[..diese] == Navigation.ToBaseRelativePath(Navigation.Uri).Split('#')[0]) Demandes.FaireSurPlace(adresse[diese..]);
             else Navigation.NavigateTo(adresse);
@@ -76,6 +81,15 @@ else if (_ouvert)
         _theme = Carnet.Reglages.Theme;
         Appareil.SuivreLeTheme(_theme.Value);
         await Script.Appeler("theme", _theme.Value.ToString().ToLowerInvariant());
+    }
+
+    /// <summary>« humeur-4 » : un des cinq soleils de l'écran d'accueil.</summary>
+    private async Task NoterDepuisLAccueil(string adresse)
+    {
+        if (adresse is not [.., >= '1' and <= '5' and var chiffre]) return;
+        var niveau = chiffre - '0';
+        await Carnet.NoterHumeur(niveau);
+        Messages.Dire($"Noté : {Mots.Minuscule(Mots.Humeur(niveau))}");
     }
 
     /// <summary>L'appli revient à l'écran, peut-être le lendemain.</summary>

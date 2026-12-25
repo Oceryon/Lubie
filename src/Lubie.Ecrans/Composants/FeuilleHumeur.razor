@@ -8,6 +8,7 @@
             <label class="champ">Heure<input type="time" required @bind="_heure" /></label>
         </div>
         <Choix T="int?" Libelle="Ton énergie" Options="@([.. Listes.Energies, (null, "Je ne sais plus")])" @bind-Valeur="_energie" />
+        <ChoixCauses @bind-Valeur="_causes" />
         <label class="champ">Un mot, si tu veux
             <textarea rows="3" maxlength="2000" @bind="_note"></textarea>
         </label>
@@ -29,13 +30,14 @@
     private DateOnly _jour;
     private TimeOnly _heure;
     private string _note = "";
+    private Causes _causes;
 
     public void Ouvrir(Humeur? humeur)
     {
         _nouvelle = humeur is null;
         _depart = humeur ?? new Humeur { Le = Carnet.Maintenant };
         var local = Carnet.HeureLocale(_depart.Le);
-        (_niveau, _energie, _note) = (humeur?.Niveau, humeur?.Energie, _depart.Note);
+        (_niveau, _energie, _note, _causes) = (humeur?.Niveau, humeur?.Energie, _depart.Note, _depart.Causes);
         (_jour, _heure) = (DateOnly.FromDateTime(local), new TimeOnly(local.Hour, local.Minute));
         _feuille.Ouvrir();
         StateHasChanged();
@@ -44,7 +46,7 @@
     private async Task Garder()
     {
         if (_niveau is not { } niveau) return;
-        await Carnet.RangerHumeur(_depart with { Niveau = niveau, Energie = _energie, Note = _note }, _jour, _heure);
+        await Carnet.RangerHumeur(_depart with { Niveau = niveau, Energie = _energie, Note = _note, Causes = _causes }, _jour, _heure);
         await _feuille.Fermer();
         Messages.Dire(_nouvelle ? "Moment ajouté" : "Moment corrigé");
     }

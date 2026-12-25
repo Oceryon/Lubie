@@ -18,7 +18,8 @@ public static class Nouveautes
         using var flux = Assembly.GetExecutingAssembly().GetManifestResourceStream("NOUVEAUTES.md");
         if (flux is null) return "";
         using var lecteur = new StreamReader(flux);
-        return lecteur.ReadToEnd();
+        // Une fin de ligne ne doit pas séparer un guillemet, un deux-points ou un point d'interrogation de son mot.
+        return lecteur.ReadToEnd().Replace("« ", "«\u00a0").Replace(" »", "\u00a0»").Replace(" :", "\u00a0:").Replace(" ?", "\u00a0?");
     }
 
     /// <summary>Les points de la section d'une version ; vide si elle n'en a pas.</summary>
@@ -32,7 +33,7 @@ public static class Nouveautes
     private static Nouveaute Decouper(string ligne)
     {
         if (ligne.Split("**", 3) is not ["", var nom, var reste]) return new("", ligne.Replace("**", ""));
-        reste = reste.Replace("**", "").TrimStart(' ', ':', '.');
+        reste = reste.Replace("**", "").TrimStart(' ', '\u00a0', ':', '.');
         return new(nom.TrimEnd('.', ' '), reste.Length == 0 ? "" : Mots.Majuscule(reste));
     }
 }

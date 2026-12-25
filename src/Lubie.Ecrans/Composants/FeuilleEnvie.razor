@@ -8,6 +8,9 @@
         <label class="champ">De quoi as-tu envie ?
             <input type="text" maxlength="120" required autocomplete="off" @bind="_envie.Titre" />
         </label>
+        <label class="champ">Par quoi commencer ? <small>Le plus petit geste : dérouler le tapis, appeler pour réserver.</small>
+            <input type="text" maxlength="120" autocomplete="off" @bind="_envie.PremierPas" />
+        </label>
         <Choix Libelle="Combien de temps ?" Options="Listes.Temps" @bind-Valeur="_envie.Minutes" />
         @if (_passe.DureeAPrevoir is { } habitude && habitude != _envie.Minutes)
         {
@@ -58,6 +61,7 @@
     {
         public string Titre { get; set; } = "";
         public string Note { get; set; } = "";
+        public string PremierPas { get; set; } = "";
         public Categorie Categorie { get; set; }
         public int Minutes { get; set; }
         public int Effort { get; set; }
@@ -87,7 +91,7 @@
         {
             Titre = _depart.Titre, Note = _depart.Note, Categorie = _depart.Categorie, Minutes = _depart.Minutes, Effort = _depart.Effort,
             Ardeur = _depart.Ardeur, Lieu = _depart.Lieu, Compagnie = _depart.Compagnie, Cout = _depart.Cout, Unique = !_depart.Renouvelable,
-            Creneau = _depart.Creneau, JusquAu = _depart.JusquAu, Rythme = _depart.Rythme,
+            PremierPas = _depart.PremierPas, Creneau = _depart.Creneau, JusquAu = _depart.JusquAu, Rythme = _depart.Rythme,
         };
         _feuille.Ouvrir();
         StateHasChanged();
@@ -100,7 +104,7 @@
         {
             Titre = _envie.Titre, Note = _envie.Note, Categorie = _envie.Categorie, Minutes = _envie.Minutes, Effort = _envie.Effort,
             Ardeur = _envie.Ardeur, Lieu = _envie.Lieu, Compagnie = _envie.Compagnie, Cout = _envie.Cout, Renouvelable = !_envie.Unique,
-            Creneau = _envie.Creneau, JusquAu = _envie.JusquAu, Rythme = _envie.Unique ? null : _envie.Rythme,
+            PremierPas = _envie.PremierPas, Creneau = _envie.Creneau, JusquAu = _envie.JusquAu, Rythme = _envie.Unique ? null : _envie.Rythme,
         });
         await _feuille.Fermer();
         Messages.Dire("Envie enregistrée");

@@ -30,6 +30,14 @@ export async function lireEnBloc() {
     return new TextEncoder().encode(`{${Object.entries(genres).map(([nom, fiches]) => `"${nom}":[${fiches.join()}]`).join()},"inconnues":${inconnues}}`);
 }
 
+// Ce qui pourrait faire disparaître le carnet sans qu'on l'ait demandé.
+export async function menace() {
+    if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) return '';
+    // Tous les navigateurs d'un iPhone sont Safari en dessous.
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.vendor.startsWith('Apple')) return 'safari';
+    return await navigator.storage?.persisted?.() === false ? 'place' : '';
+}
+
 let protegee = false;
 
 // Une seule transaction : tout passe, ou rien.

@@ -258,6 +258,9 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .liste:empty { display: none; }
 .ligne { display: flex; align-items: center; gap: .5rem; padding: .75rem 1rem; min-height: 3.5rem; }
 .ligne > :first-child { flex: 1; min-width: 0; }
+/* Avec un bouton à côté, le titre garde de quoi se lire, et le bouton passe dessous s'il le faut. */
+li.ligne { flex-wrap: wrap; }
+li.ligne > :first-child { flex-basis: 10rem; }
 button.ligne { width: 100%; border: 0; border-radius: 0; text-align: left; justify-content: flex-start; background: none; }
 button.ligne .mots { display: block; margin-top: .25rem; font-weight: 400; white-space: pre-line; }
 button.ligne:focus-visible { outline-offset: -4px; }
@@ -271,7 +274,7 @@ button.ligne:focus-visible { outline-offset: -4px; }
 .suggestions { list-style: none; margin: 1.25rem 0 0; padding: 0; display: grid; gap: .75rem; }
 .suggestion { background: var(--surface); border-radius: 1rem; padding: 1.125rem 1rem .875rem; box-shadow: var(--ombre); }
 .suggestion p { margin: .25rem 0 0; }
-.suggestion p .lien { padding-inline: 0; }
+.suggestion p .lien { padding-inline: 0; margin-right: .75rem; }
 .raisons { color: var(--encre); }
 
 .encours { background: var(--accent-pale); border-radius: 1rem; padding: 1rem; margin-bottom: 1rem; }
@@ -282,6 +285,11 @@ button.ligne:focus-visible { outline-offset: -4px; }
 .vide p { margin: 0; }
 .soutien { background: var(--accent-pale); border-radius: 1rem; padding: 1.25rem 1rem .5rem; }
 .rappel { padding-bottom: 1rem; }
+.garde { padding: .75rem 1rem; }
+.nouveautes { margin: .5rem 0 0; padding: 0; list-style: none; }
+.nouveautes li { padding: .625rem 0; }
+.nouveautes li + li { border-top: 1px solid var(--filet); }
+.nouveautes strong { display: block; }
 .bon-moment { background: var(--surface); border-radius: 1rem; box-shadow: var(--ombre); padding: 1rem; border-left: .25rem solid var(--soleil); }
 .bon-moment h2 { font-size: 1.125rem; margin-bottom: .5rem; }
 .bon-moment p { margin: 0 0 .25rem; }
@@ -324,6 +332,7 @@ button.ligne:focus-visible { outline-offset: -4px; }
 .effets { width: 100%; border-collapse: collapse; font-size: .9375rem; margin-top: 1rem; }
 .effets caption { text-align: left; font-weight: 600; padding-bottom: .25rem; }
 .effets th, .effets td { text-align: left; font-weight: 400; padding: .5rem .5rem .5rem 0; border-bottom: 1px solid var(--filet); vertical-align: top; }
+.effets td { white-space: nowrap; }
 .effets thead th { color: var(--sourdine); font-size: .8125rem; }
 .effets th:last-child, .effets .nombre { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
