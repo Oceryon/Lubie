@@ -3,7 +3,7 @@
 <Feuille @ref="_feuille" Titre="Coller une liste">
     <p class="discret">Une envie par ligne. Les puces et les cases sautent, ce qui est déjà coché aussi. Tu pourras tout préciser ensuite.</p>
     <label class="champ">Ta liste
-        <Champ Lignes="8" @bind-Valeur="_texte" />
+        <textarea rows="8" @bind="_texte" @bind:event="oninput"></textarea>
     </label>
     @{ var envies = Textes.Liste(_texte); }
     <div class="actions collees">

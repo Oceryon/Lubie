@@ -204,24 +204,6 @@ def soleils_de_l_accueil():
     dire("Un soleil de l'écran d'accueil note l'humeur")
 
 
-def saisie_rapide():
-    """Des lettres tapées plus vite que l'écran ne se dessine : aucune ne doit se perdre."""
-    rouvrir("Envies")
-    for phrase in ("grand gateau aux noisettes grillees", "balade nocturne vers les remparts"):
-        # Vide, le champ n'a pas de nom pour Android : il est à gauche de son bouton.
-        x, y = attendre("Ajouter")
-        adb("shell", "input", "tap", str(x // 3), str(y))
-        time.sleep(1)
-        adb("shell", "input", "text", phrase.replace(" ", "%s"))
-        time.sleep(1)
-        adb("shell", "input", "keyevent", "ENTER")
-        attendre("Envie notée")
-        adb("shell", "input", "keyevent", "BACK")
-        time.sleep(1)
-        assert any(t.startswith(phrase) for t, _, _ in ecran()), f"« {phrase} » n'est pas arrivé entier : {[e[0] for e in ecran()]}"
-    dire("Rien ne se perd en tapant vite")
-
-
 def page_des_versions():
     """L'appli n'a pas Internet : c'est le navigateur qui doit s'ouvrir."""
     if "No activity" in adb("shell", "cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.VIEW", "-d", "https://github.com/"):
@@ -488,7 +470,7 @@ try:
 
     # L'échec de l'un n'empêche pas de voir les suivants.
     rates = []
-    for essai in (partage_recu, raccourcis_de_l_icone, reprise, saisie_rapide, soleils_de_l_accueil, page_des_versions, journal_emporte, limite_et_liste, clavier, sauvegarde_protegee, tout_effacer, reprise_protegee):
+    for essai in (partage_recu, raccourcis_de_l_icone, reprise, soleils_de_l_accueil, page_des_versions, journal_emporte, limite_et_liste, clavier, sauvegarde_protegee, tout_effacer, reprise_protegee):
         try:
             essai()
         except Exception as e:

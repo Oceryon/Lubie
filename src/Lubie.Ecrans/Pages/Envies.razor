@@ -7,7 +7,7 @@
 <Tete Titre="Envies" />
 
 <form class="ajout" @onsubmit="Ajouter">
-    <Champ maxlength="120" placeholder="J'ai envie de..." aria-label="Nouvelle envie" autocomplete="off" @bind-Valeur="_titre" />
+    <input type="text" maxlength="120" placeholder="J'ai envie de..." aria-label="Nouvelle envie" autocomplete="off" @bind="_titre" @bind:event="oninput" />
     <button type="submit" class="fort" disabled="@string.IsNullOrWhiteSpace(_titre)">Ajouter</button>
 </form>
 
@@ -27,7 +27,7 @@
 }
 else if (actives.Count >= RechercheUtile)
 {
-    <Champ Genre="search" class="recherche" placeholder="Chercher dans tes envies" aria-label="Chercher dans tes envies" autocomplete="off" @bind-Valeur="_recherche" />
+    <input type="search" class="recherche" placeholder="Chercher dans tes envies" aria-label="Chercher dans tes envies" autocomplete="off" @bind="_recherche" @bind:event="oninput" />
 }
 @if (genres.Count > 1)
 {
