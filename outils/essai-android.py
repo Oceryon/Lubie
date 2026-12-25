@@ -2,6 +2,7 @@
 
     python outils/essai-android.py Thymos.apk dossier-des-captures [version-precedente.apk]
 
+ATTENTION : il efface les données de Thymos sur l'appareil. À lancer sur un simulateur.
 Avec la version précédente, il vérifie d'abord que la mise à jour garde le carnet.
 """
 import re

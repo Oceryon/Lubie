@@ -109,6 +109,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: apk
@@ -116,8 +119,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          { sed -n "/^## ${GITHUB_REF_NAME#v}\$/,/^## /p" NOUVEAUTES.md | grep -v '^## '
+            echo "Pour Android 8 et suivants : télécharge le fichier .apk depuis ton téléphone et ouvre-le. Version web : https://oceryon.github.io/Thymos/"; } > notes.md
           mv Thymos.apk "Thymos-${GITHUB_REF_NAME#v}.apk"
           sha256sum "Thymos-${GITHUB_REF_NAME#v}.apk" > "Thymos-${GITHUB_REF_NAME#v}.apk.sha256"
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Thymos ${GITHUB_REF_NAME#v}" \
-            --notes "Pour Android 8 et suivants : télécharge le fichier .apk depuis ton téléphone et ouvre-le. Version web : https://oceryon.github.io/Thymos/" \
+            --notes-file notes.md \
             Thymos-*.apk Thymos-*.sha256
