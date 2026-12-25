@@ -1,6 +1,7 @@
 @page "/envies"
 @inherits Ecran
 @inject NavigationManager Navigation
+@inject Demandes Demandes
 
 <PageTitle>Envies - Thymos</PageTitle>
 <Tete Titre="Envies" />
@@ -82,11 +83,13 @@ else if (actives.Count >= RechercheUtile)
     {
         base.OnInitialized();
         Navigation.LocationChanged += AdresseChangee;
+        Demandes.SurPlace += Suivre;
     }
 
     public override void Dispose()
     {
         Navigation.LocationChanged -= AdresseChangee;
+        Demandes.SurPlace -= Suivre;
         base.Dispose();
     }
 
@@ -104,8 +107,16 @@ else if (actives.Count >= RechercheUtile)
     private void LireLAdresse()
     {
         var demande = new Uri(Navigation.Uri).Fragment;
-        if (demande != "#nouvelle" && !demande.StartsWith("#recue?", StringComparison.Ordinal)) return;
+        if (!EstUneDemande(demande)) return;
         Navigation.NavigateTo("envies", replace: true);
+        Suivre(demande);
+    }
+
+    private static bool EstUneDemande(string demande) => demande == "#nouvelle" || demande.StartsWith("#recue?", StringComparison.Ordinal);
+
+    private void Suivre(string demande)
+    {
+        if (!EstUneDemande(demande)) return;
         var champs = demande.Split('?', 2).ElementAtOrDefault(1)?.Split('&').Select(c => c.Split('=', 2)).Where(c => c.Length == 2)
             .ToDictionary(c => c[0], c => Uri.UnescapeDataString(c[1])) ?? [];
         _fiche.Ouvrir(Textes.EnvieRecue(champs.GetValueOrDefault("sujet"), champs.GetValueOrDefault("texte")));

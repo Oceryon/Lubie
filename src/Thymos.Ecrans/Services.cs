@@ -39,6 +39,11 @@ public sealed class Demandes
     }
 
     public string? Prendre() => Interlocked.Exchange(ref _adresse, null);
+
+    /// <summary>Ce qui suit le dièse, pour un écran déjà affiché : Blazor ne prévient pas la page quand seul le dièse change.</summary>
+    public event Action<string>? SurPlace;
+
+    public void FaireSurPlace(string demande) => SurPlace?.Invoke(demande);
 }
 
 /// <summary>Les feuilles ouvertes, pour que le téléphone puisse fermer la dernière quand on appuie sur retour.</summary>

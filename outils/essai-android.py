@@ -111,6 +111,7 @@ def partage_recu():
     absent("Nouvelle envie")
     attendre("Piocher des idées")
 
+    # Déjà sur l'écran des envies : la feuille doit s'ouvrir là aussi.
     partager("Apprendre le ukulele")
     toucher("30 min")
     for _ in range(3):

@@ -68,7 +68,9 @@ else if (_ouvert)
         if (Demandes.Prendre() is { } adresse)
         {
             await Script.Appeler("toutFermer");
-            Navigation.NavigateTo(adresse);
+            var diese = adresse.IndexOf('#');
+            if (diese >= 0 && adresse[..diese] == Navigation.ToBaseRelativePath(Navigation.Uri).Split('#')[0]) Demandes.FaireSurPlace(adresse[diese..]);
+            else Navigation.NavigateTo(adresse);
         }
         if (_theme == Carnet.Reglages.Theme) return;
         _theme = Carnet.Reglages.Theme;
