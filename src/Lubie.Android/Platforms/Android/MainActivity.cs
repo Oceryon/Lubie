@@ -37,14 +37,14 @@ public class MainActivity : MauiAppCompatActivity
     private void SuivreLeClavier()
     {
         if (Window?.DecorView is not ViewGroup fenetre) return;
-        var temoin = new View(this);
+        var temoin = new global::Android.Views.View(this);
         fenetre.AddView(temoin, 0, new ViewGroup.LayoutParams(0, 0));
         ViewCompat.SetOnApplyWindowInsetsListener(temoin, new Clavier());
     }
 
     private sealed class Clavier : Java.Lang.Object, IOnApplyWindowInsetsListener
     {
-        public WindowInsetsCompat? OnApplyWindowInsets(View? temoin, WindowInsetsCompat? place)
+        public WindowInsetsCompat? OnApplyWindowInsets(global::Android.Views.View? temoin, WindowInsetsCompat? place)
         {
             if (temoin is not null && (ViewCompat.GetRootWindowInsets(temoin) ?? place) is { } tout)
             {
