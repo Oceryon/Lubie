@@ -49,6 +49,7 @@ else if (_ouvert)
         Carnet.Change += Redessiner;
         Messages.Change += Redessiner;
         Demandes.Change += Redessiner;
+        Demandes.Servir(this);
         try
         {
             await Carnet.Ouvrir();
@@ -65,7 +66,7 @@ else if (_ouvert)
             _moi = DotNetObjectReference.Create(this);
             await Script.Appeler("suivreLeRetour", _moi);
         }
-        if (Demandes.Prendre() is { } adresse)
+        if (Demandes.Prendre(this) is { } adresse)
         {
             await Script.Appeler("toutFermer");
             if (adresse.StartsWith("humeur-", StringComparison.Ordinal))

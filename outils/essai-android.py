@@ -66,6 +66,11 @@ def absent(texte):
     assert not any(texte in t for t, _, _ in ecran()), f"« {texte} » devrait avoir disparu"
 
 
+def serie():
+    """« 1.5 » quand la 1.5.1 est installée."""
+    return re.search(r"versionName=(\d+\.\d+)", adb("shell", "dumpsys", "package", APPLI))[1]
+
+
 def capturer(nom):
     (captures / f"{nom}.png").write_bytes(adb("exec-out", "screencap", "-p", binaire=True))
 
@@ -126,6 +131,22 @@ def partage_recu():
 def partager(texte):
     envoyer("android.intent.action.SEND", "-t", "text/plain", "--es", "android.intent.extra.TEXT", f"'{texte}'")
     attendre("Nouvelle envie", 60)
+
+
+def ecran_recree():
+    """Changer la taille du texte recrée l'écran. L'ancienne page, restée en vie, prenait pour elle ce qui arrive ensuite."""
+    rouvrir("Bilan")
+    for taille in ("1.15", "1.0"):
+        adb("shell", "settings", "put", "system", "font_scale", taille)
+        time.sleep(6)
+    for texte in ("Nager au lac", "Ranger la cave"):
+        partager(texte)
+        attendre(texte)
+        adb("shell", "input", "keyevent", "BACK")
+        time.sleep(1)
+    envoyer("io.github.oceryon.thymos.RACCOURCI", "--es", "adresse", "journal")
+    attendre("Ajouter un moment passé")
+    dire("L'écran recréé reçoit les partages et les raccourcis")
 
 
 def raccourcis_de_l_icone():
@@ -386,7 +407,7 @@ try:
         toucher("Marcher sans but")
         toucher("Ajouter 1 idée")
         toucher("Pas terrible")
-        icone = activite()
+        icone, avant = activite(), serie()
         adb("install", "-r", apk)
         assert activite() == icone, f"l'icône de l'écran d'accueil disparaîtrait : {icone} devient {activite()}"
         lancer()
@@ -398,9 +419,13 @@ try:
         attendre("Pas terrible")
         toucher("Maintenant")
         tout_en_bas()
-        attendre("Lubie a changé")
+        # Une simple correction ne s'annonce pas.
+        if serie() != avant:
+            attendre("Lubie a changé")
+        else:
+            absent("Lubie a changé")
         capturer("0-a-change")
-        dire("La mise à jour garde le carnet de la version précédente, et dit ce qui change")
+        dire("La mise à jour garde le carnet de la version précédente, et ne dit ce qui change que s'il y a du nouveau")
         adb("uninstall", APPLI)
 
     adb("install", "-r", apk)
@@ -470,7 +495,7 @@ try:
 
     # L'échec de l'un n'empêche pas de voir les suivants.
     rates = []
-    for essai in (partage_recu, raccourcis_de_l_icone, reprise, soleils_de_l_accueil, page_des_versions, journal_emporte, limite_et_liste, clavier, sauvegarde_protegee, tout_effacer, reprise_protegee):
+    for essai in (partage_recu, raccourcis_de_l_icone, ecran_recree, reprise, soleils_de_l_accueil, page_des_versions, journal_emporte, limite_et_liste, clavier, sauvegarde_protegee, tout_effacer, reprise_protegee):
         try:
             essai()
         except Exception as e:

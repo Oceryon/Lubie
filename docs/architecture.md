@@ -36,7 +36,7 @@ Les humeurs resteront privées par défaut.
 
 ## Publier une version
 
-1. Monter `<Version>` dans `Directory.Build.props` et écrire la section correspondante de `NOUVEAUTES.md`. L'appli la montre une fois après la mise à jour : un essai vérifie qu'elle existe.
+1. Monter `<Version>` dans `Directory.Build.props` et écrire la section correspondante de `NOUVEAUTES.md`. L'appli la montre une fois après la mise à jour, avec celles de la même série (1.5.0 et 1.5.1), sauf quand seul le dernier chiffre change : une correction ne s'annonce pas. Un essai vérifie que la section existe.
 2. Fusionner sur `main` : la version web part en ligne.
 3. Poser l'étiquette `v1.2.3` correspondante : GitHub compile, essaie et publie l'appli Android.
 

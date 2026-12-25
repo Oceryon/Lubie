@@ -42,7 +42,15 @@ public sealed class Demandes
         Change?.Invoke();
     }
 
-    public string? Prendre() => Interlocked.Exchange(ref _adresse, null);
+    private object? _page;
+
+    /// <summary>
+    /// La page qui vient de s'ouvrir est désormais la seule servie. Android recrée l'écran quand la taille du texte ou la langue
+    /// change, et l'ancienne page, qu'on ne voit plus, prendrait l'adresse pour elle.
+    /// </summary>
+    public void Servir(object page) => _page = page;
+
+    public string? Prendre(object page) => page == _page ? Interlocked.Exchange(ref _adresse, null) : null;
 
     /// <summary>Ce qui suit le dièse, pour un écran déjà affiché : Blazor ne prévient pas la page quand seul le dièse change.</summary>
     public event Action<string>? SurPlace;

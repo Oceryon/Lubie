@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 1.5.1
+
+- Corrigé : après un changement de la taille du texte ou de la langue du téléphone, un partage ou un raccourci pouvait ouvrir Lubie sans rien montrer.
+
 ## 1.5.0
 
 - **Noter depuis l'écran d'accueil** : sur Android, cinq soleils à poser à côté de tes applis. Un appui, et ton humeur est notée ; « Annuler » s'il est parti tout seul. Réglages, « Sur l'écran d'accueil ».

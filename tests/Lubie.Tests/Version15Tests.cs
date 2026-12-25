@@ -199,18 +199,31 @@ public class PremierPasTests
 
 public class NouveautesTests
 {
-    private const string Fichier = "# Nouveautés\r\n\r\n## 2.0.0\r\n\r\n- **Deux** : c'est bien. Et **gras**.\r\n- Corrigé : le reste.\r\n- **Fini.** Encore.\r\n\r\n## 1.0.0\r\n\r\n- **Un** : début.\r\n";
+    private const string Fichier = "# Nouveautés\r\n\r\n## 2.0.1\r\n\r\n- Petit.\r\n\r\n## 2.0.0\r\n\r\n- **Deux** : c'est bien. Et **gras**.\r\n- Corrigé : le reste.\r\n- **Fini.** Encore.\r\n\r\n## 1.0.0\r\n\r\n- **Un** : début.\r\n";
 
     [Fact]
     public void La_section_se_lit_point_par_point()
     {
-        Assert.Equal([new("Deux", "C'est bien. Et gras."), new("", "Corrigé : le reste."), new("Fini", "Encore.")], Nouveautes.Lire(Fichier, "2.0.0"));
-        Assert.Single(Nouveautes.Lire(Fichier, "1.0.0"));
-        Assert.Empty(Nouveautes.Lire(Fichier, "3.0.0"));
+        Assert.Equal([new("", "Petit."), new("Deux", "C'est bien. Et gras."), new("", "Corrigé : le reste."), new("Fini", "Encore.")], Nouveautes.Lire(Fichier, "2.0"));
+        Assert.Single(Nouveautes.Lire(Fichier, "1.0"));
+        Assert.Empty(Nouveautes.Lire(Fichier, "3.0"));
     }
 
     [Fact]
     public void La_version_en_cours_a_sa_section() => Assert.NotEmpty(Nouveautes.CetteVersion);
+
+    [Fact]
+    public async Task Une_simple_correction_ne_s_annonce_pas()
+    {
+        var (carnet, horloge, stockage) = await Ouvrir();
+        async Task<bool> Venant(string version)
+        {
+            await stockage.Ecrire([new Ligne("reglages", "local", JsonSerializer.Serialize(new { profilActif = carnet.ProfilActif.Id, versionVue = version }))]);
+            return (await Rouvrir(stockage, horloge)).NouveautesAMontrer;
+        }
+        Assert.False(await Venant(Nouveautes.Serie(Nouveautes.Version) + ".99"));
+        Assert.True(await Venant("1.4.0"));
+    }
 
     [Fact]
     public async Task Elles_se_montrent_une_fois_a_qui_vient_d_une_version_d_avant()
