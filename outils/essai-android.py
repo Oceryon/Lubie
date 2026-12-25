@@ -161,6 +161,17 @@ def reprise():
     capturer("9-journal")
     dire("Une sauvegarde se reprend dans une appli neuve")
 
+
+def rouvrir(ecran_voulu):
+    adb("shell", "am", "force-stop", APPLI)
+    lancer()
+    attendre("Comment ça va ?", 60)
+    toucher(ecran_voulu)
+
+
+def journal_emporte():
+    rouvrir("Bilan")
+    toucher("Ouvrir le journal")
     toucher("Emporter")
     toucher("Créer le fichier")
     ailleurs()
@@ -169,7 +180,9 @@ def reprise():
     adb("shell", "input", "keyevent", "BACK")
     dire("Le journal se partage en texte")
 
-    toucher("Envies")
+
+def limite_et_liste():
+    rouvrir("Envies")
     attendre("Plus que")
     for _ in range(3):
         adb("shell", "input", "swipe", "500", "1700", "500", "500", "300")
@@ -180,9 +193,9 @@ def reprise():
     absent("Ta liste")
     dire("La date limite se voit, la liste s'ouvre et se referme")
 
-    toucher("Maintenant")
-    attendre("Comment ça va ?")
-    toucher("Réglages")
+
+def tout_effacer():
+    rouvrir("Réglages")
     for _ in range(2):
         adb("shell", "input", "swipe", "500", "1700", "500", "500", "300")
     toucher("Tout effacer")
@@ -296,9 +309,9 @@ try:
     adb("shell", "input", "keyevent", "BACK")
     adb("shell", "cmd", "uimode", "night", "no")
 
-    # Des essais qui ne dépendent pas les uns des autres : l'échec de l'un n'empêche pas de voir les suivants.
+    # L'échec de l'un n'empêche pas de voir les suivants.
     rates = []
-    for essai in (partage_recu, raccourcis_de_l_icone, reprise):
+    for essai in (partage_recu, raccourcis_de_l_icone, reprise, journal_emporte, limite_et_liste, tout_effacer):
         try:
             essai()
         except Exception as e:

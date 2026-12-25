@@ -32,6 +32,8 @@ else
     <div class="vide"><p>Aucune humeur notée sur cette période. Deux touches par jour suffisent pour voir quelque chose se dessiner.</p></div>
 }
 
+<a class="bouton large" href="journal">Ouvrir le journal</a>
+
 @if (bilan.SemaineParlante)
 {
     <section>
@@ -40,8 +42,6 @@ else
         <Semaine Jours="bilan.Semaine" />
     </section>
 }
-
-<a class="bouton large" href="journal">Ouvrir le journal</a>
 
 <section>
     <h2>Ce que ça te fait</h2>
