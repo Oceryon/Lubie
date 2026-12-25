@@ -1,0 +1,44 @@
+@* Un mois du journal : chaque jour porte le soleil de son humeur, et y mène. *@
+<div class="calendrier">
+    <header>
+        <button type="button" class="rond" aria-label="Mois précédent" disabled="@(Premier <= Mois(Jours[^1].Jour))" @onclick="() => _mois = Premier.AddMonths(-1)"><Icone Nom="retour" /></button>
+        <strong aria-live="polite">@Mots.Majuscule(Premier.ToString("MMMM yyyy", Mots.Francais))</strong>
+        <button type="button" class="rond suivant" aria-label="Mois suivant" disabled="@(Premier >= Mois(Aujourdhui))" @onclick="() => _mois = Premier.AddMonths(1)"><Icone Nom="retour" /></button>
+    </header>
+    <div class="calendrier-jours">
+        @foreach (var initiale in new[] { "lu", "ma", "me", "je", "ve", "sa", "di" }) { <small aria-hidden="true">@initiale</small> }
+        @for (var i = 0; i < ((int)Premier.DayOfWeek + 6) % 7; i++) { <span></span> }
+        @for (var j = Premier; j.Month == Premier.Month; j = j.AddDays(1))
+        {
+            var jour = j;
+            if (_parJour.TryGetValue(jour, out var journee))
+            {
+                var moyenne = Journal.Moyenne(journee);
+                <button type="button" aria-label="@Nom(jour, moyenne)" @onclick="() => Choisi.InvokeAsync(jour)">
+                    @if (moyenne is { } m) { <Astre Niveau="(int)Math.Round(m, MidpointRounding.AwayFromZero)" /> }
+                    else { <span class="sans-humeur"></span> }
+                    <span aria-hidden="true">@jour.Day</span>
+                </button>
+            }
+            else { <span class="jour-vide">@jour.Day</span> }
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>Du plus récent au plus ancien, et jamais vide.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<JourDeJournal> Jours { get; set; } = [];
+    [Parameter, EditorRequired] public DateOnly Aujourdhui { get; set; }
+    [Parameter] public EventCallback<DateOnly> Choisi { get; set; }
+
+    private DateOnly? _mois;
+    private Dictionary<DateOnly, JourDeJournal> _parJour = [];
+
+    private DateOnly Premier => _mois ?? Mois(Jours[0].Jour);
+    private static DateOnly Mois(DateOnly jour) => new(jour.Year, jour.Month, 1);
+
+    protected override void OnParametersSet() => _parJour = Jours.ToDictionary(j => j.Jour);
+
+    private static string Nom(DateOnly jour, double? moyenne) =>
+        $"{Mots.Date(jour)}{(moyenne is { } m ? $", humeur {m.ToString("0.#", Mots.Francais)} sur 5" : "")}";
+}

@@ -1,5 +1,4 @@
 @inherits Ecran
-@inject IAppareil Appareil
 @* Personne d'autre n'a de copie du carnet : au bout d'un mois, on le dit une fois, ici, sans notification. *@
 @if (Carnet.SauvegardeConseillee)
 {
@@ -7,8 +6,13 @@
         <h2>Ton carnet n'est que sur cet appareil</h2>
         <p>@(Carnet.Reglages.DerniereSauvegardeLe is { } d ? $"Ta dernière sauvegarde a {Mots.Depuis((int)(Carnet.Maintenant - d).TotalDays)}." : "Tu n'as encore jamais fait de sauvegarde.")</p>
         <div class="actions">
-            <button type="button" class="fort" @onclick="() => Appareil.Sauvegarder(Carnet)">Faire une sauvegarde</button>
+            <button type="button" class="fort" @onclick="() => _sauvegarde.Ouvrir()">Faire une sauvegarde</button>
             <button type="button" class="lien" @onclick="Carnet.ReporterLeRappel">Dans un mois</button>
         </div>
     </section>
+}
+<FeuilleSauvegarde @ref="_sauvegarde" />
+
+@code {
+    private FeuilleSauvegarde _sauvegarde = null!;
 }

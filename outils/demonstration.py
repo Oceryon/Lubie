@@ -40,7 +40,7 @@ for i, (titre, genre, minutes, effort, ardeur, lieu, effet, attente) in enumerat
                         minutes=minutes, effort=effort, ardeur=ardeur, lieu=lieu,
                         note="Horaires sur https://exemple.fr/expo." if titre == "Voir l'expo photo" else "",
                         jusquAu=JOURS_LIMITES.get(titre), reports=3 if titre == "Lire le roman offert à Noël" else 0,
-                        creneau="Soir" if titre.startswith("Cuisiner") else "PeuImporte"))
+                        creneau="Soir" if titre.startswith("Cuisiner") else "PeuImporte", rythme=7 if titre.startswith("Marcher") else None))
 
 niveau = 3.0
 for jour in range(45, 0, -1):

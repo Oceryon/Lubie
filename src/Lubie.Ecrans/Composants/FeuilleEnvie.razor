@@ -35,6 +35,10 @@
             </select>
         </label>
         <label class="case"><input type="checkbox" @bind="_envie.Unique" /><span>Une seule fois : elle quitte la réserve une fois réalisée</span></label>
+        @if (!_envie.Unique)
+        {
+            <Choix T="int?" Libelle="À quel rythme ?" Options="Listes.Rythmes" @bind-Valeur="_envie.Rythme" />
+        }
         <label class="champ">Note
             <textarea rows="3" maxlength="2000" @bind="_envie.Note"></textarea>
         </label>
@@ -63,6 +67,7 @@
         public Cout Cout { get; set; }
         public Creneau Creneau { get; set; }
         public DateOnly? JusquAu { get; set; }
+        public int? Rythme { get; set; }
         public bool Unique { get; set; }
     }
 
@@ -82,7 +87,7 @@
         {
             Titre = _depart.Titre, Note = _depart.Note, Categorie = _depart.Categorie, Minutes = _depart.Minutes, Effort = _depart.Effort,
             Ardeur = _depart.Ardeur, Lieu = _depart.Lieu, Compagnie = _depart.Compagnie, Cout = _depart.Cout, Unique = !_depart.Renouvelable,
-            Creneau = _depart.Creneau, JusquAu = _depart.JusquAu,
+            Creneau = _depart.Creneau, JusquAu = _depart.JusquAu, Rythme = _depart.Rythme,
         };
         _feuille.Ouvrir();
         StateHasChanged();
@@ -95,7 +100,7 @@
         {
             Titre = _envie.Titre, Note = _envie.Note, Categorie = _envie.Categorie, Minutes = _envie.Minutes, Effort = _envie.Effort,
             Ardeur = _envie.Ardeur, Lieu = _envie.Lieu, Compagnie = _envie.Compagnie, Cout = _envie.Cout, Renouvelable = !_envie.Unique,
-            Creneau = _envie.Creneau, JusquAu = _envie.JusquAu,
+            Creneau = _envie.Creneau, JusquAu = _envie.JusquAu, Rythme = _envie.Unique ? null : _envie.Rythme,
         });
         await _feuille.Fermer();
         Messages.Dire("Envie enregistrée");

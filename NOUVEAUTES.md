@@ -1,5 +1,16 @@
 # Nouveautés
 
+## 1.4.0
+
+- **Sauvegarde protégée** : un mot de passe peut chiffrer le fichier, si tu le gardes dans un service en ligne ou l'envoies. Sans lui, personne ne peut le rouvrir. Seules les versions 1.4.0 et suivantes savent lire ces fichiers.
+- **Un bon moment** : quand ton humeur est basse, l'écran « Maintenant » en rappelle un de ton journal. Se passe pour la journée, ou se coupe dans les réglages.
+- **À quel rythme ?** : une envie peut revenir chaque semaine, chaque mois, chaque saison. Lubie la propose quand son tour revient et la laisse tranquille avant, sans compter ce que tu as sauté.
+- **Calendrier** du journal : un mois d'un coup d'œil, un soleil par jour, et chaque jour s'ouvre.
+- **Recherche** dans le journal, par activité ou par mots.
+- **Activités prévues** : elles se modifient, et gardent un mot pour t'en souvenir (l'adresse, ce qu'il faut emporter).
+- **Planifier la prochaine fois** depuis une activité faite.
+- Avec un gros carnet, le journal et « Autres idées » répondent environ deux fois plus vite.
+
 ## 1.3.0
 
 - **Date limite** : une exposition, une saison, une promesse. L'envie remonte à mesure que la date approche, puis se range à part une fois passée.

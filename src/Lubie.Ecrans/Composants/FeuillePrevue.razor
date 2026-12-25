@@ -1,0 +1,49 @@
+@inherits Ecran
+@* Corriger une activité prévue. *@
+<Feuille @ref="_feuille" Titre="Modifier l'activité prévue">
+    <form @onsubmit="Garder">
+        <label class="champ">Quoi ?<input type="text" maxlength="120" required autocomplete="off" @bind="_titre" /></label>
+        <label class="champ">Un mot pour t'en souvenir
+            <textarea rows="2" maxlength="2000" placeholder="L'adresse, ce qu'il faut emporter..." @bind="_note"></textarea>
+        </label>
+        <label class="champ">Jour<input type="date" min="@(_jour < Carnet.Aujourdhui ? null : Iso(Carnet.Aujourdhui))" @bind="_jour" /></label>
+        <label class="champ">Genre
+            <select @bind="_genre">
+                @foreach (var c in Enum.GetValues<Categorie>()) { <option value="@c">@Mots.Nom(c)</option> }
+            </select>
+        </label>
+        <div class="actions collees">
+            <button type="submit" class="fort">Enregistrer</button>
+            <button type="button" class="danger" @onclick="Jeter">Retirer</button>
+        </div>
+    </form>
+</Feuille>
+
+@code {
+    private Feuille _feuille = null!;
+    private Activite _depart = new();
+    private string _titre = "", _note = "";
+    private DateOnly? _jour;
+    private Categorie _genre;
+
+    public void Ouvrir(Activite activite)
+    {
+        (_depart, _titre, _note, _jour, _genre) = (activite, activite.Titre, activite.Note, activite.PrevueLe, activite.Categorie);
+        _feuille.Ouvrir();
+        StateHasChanged();
+    }
+
+    private async Task Garder()
+    {
+        if (string.IsNullOrWhiteSpace(_titre)) return;
+        await Carnet.Modifier(_depart with { Titre = _titre, Note = _note, PrevueLe = _jour ?? _depart.PrevueLe, Categorie = _genre });
+        await _feuille.Fermer();
+        Messages.Dire("Activité corrigée");
+    }
+
+    private async Task Jeter()
+    {
+        await _feuille.Fermer();
+        await Supprimer(_depart, "Activité retirée");
+    }
+}

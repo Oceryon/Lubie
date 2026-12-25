@@ -42,6 +42,8 @@ public static class Mots
 
     public static string Nom(Creneau c) => c switch { Creneau.Matin => "Le matin", Creneau.ApresMidi => "L'après-midi", Creneau.Soir => "Le soir", _ => "Peu importe" };
 
+    public static string Rythme(int jours) => jours switch { 7 => "Chaque semaine", 14 => "Toutes les 2 semaines", 30 => "Chaque mois", 90 => "Chaque saison", _ => $"Tous les {jours} jours" };
+
     /// <summary>Ce qu'il reste avant une date limite.</summary>
     public static string Reste(int jours) => jours switch { 0 => "c'est le dernier jour", 1 => "ça finit demain", _ => $"plus que {jours} jours" };
 

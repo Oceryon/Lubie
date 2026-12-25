@@ -64,6 +64,12 @@ public sealed record Envie : FicheDeProfil
     /// <summary>Le dernier jour possible, pour une exposition ou une saison. Passé ce jour, l'envie n'est plus proposée.</summary>
     public DateOnly? JusquAu { get; set; }
 
+    /// <summary>Tous les combien de jours on aimerait la refaire ; vide pour « quand ça vient ».</summary>
+    public int? Rythme { get; set; }
+
+    /// <summary>Les rythmes proposés, en jours.</summary>
+    public static IReadOnlyList<int> Rythmes { get; } = [7, 14, 30, 90];
+
     /// <summary>Les durées proposées.</summary>
     public static IReadOnlyList<int> Durees { get; } = [15, 30, 60, 120, 240, 480];
 }
@@ -103,4 +109,6 @@ public sealed record Reglages
     /// <summary>Le dernier fichier de sauvegarde remis, ou celui qui a servi à remplir cet appareil.</summary>
     public DateTimeOffset? DerniereSauvegardeLe { get; set; }
     public DateTimeOffset? RappelReporteJusquA { get; set; }
+    /// <summary>Rappeler un bon moment quand l'humeur est basse.</summary>
+    public bool BonsMoments { get; set; } = true;
 }

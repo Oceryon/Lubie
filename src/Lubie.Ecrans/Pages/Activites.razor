@@ -29,11 +29,12 @@
                 <li class="activite" @key="a.Id">
                     <strong>@a.Titre</strong>
                     <small>@(a.PrevueLe is { } jour ? Mots.Jour(jour, Carnet.Aujourdhui) + (jour < Carnet.Aujourdhui ? ", pas encore faite" : "") : "Sans date")</small>
+                    @if (a.Note.Length > 0) { <p class="note"><TexteLie Texte="@a.Note" /></p> }
                     <div class="actions">
                         <button type="button" class="fort" @onclick="() => _ressenti.Ouvrir(a)">C'est fait</button>
                         <button type="button" @onclick="() => Demarrer(a)">Je m'y mets</button>
                         <button type="button" @onclick="() => _jour.Ouvrir(a.Titre, Carnet.Envie(a.EnvieId), j => Carnet.Deplacer(a, j))">Déplacer</button>
-                        <button type="button" class="lien" @onclick='() => Supprimer(a, "Activité retirée")'>Retirer</button>
+                        <button type="button" class="lien" @onclick="() => _prevue.Ouvrir(a)">Modifier</button>
                     </div>
                 </li>
             }
@@ -70,6 +71,7 @@
 <FeuilleRessenti @ref="_ressenti" />
 <FeuilleJour @ref="_jour" />
 <FeuilleFaite @ref="_corriger" />
+<FeuillePrevue @ref="_prevue" />
 <Feuille @ref="_ajout" Titre="Ajouter une activité">
     <form @onsubmit="Ajouter">
         <label class="champ">Quoi ?<input type="text" maxlength="120" required autocomplete="off" @bind="_titre" /></label>
@@ -94,6 +96,7 @@
     private FeuilleRessenti _ressenti = null!;
     private FeuilleJour _jour = null!;
     private FeuilleFaite _corriger = null!;
+    private FeuillePrevue _prevue = null!;
     private Feuille _ajout = null!;
     private int _combien = 30;
     private string _titre = "";

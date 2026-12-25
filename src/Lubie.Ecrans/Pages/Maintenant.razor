@@ -31,16 +31,19 @@
     }
 }
 
-@{ var aujourdhui = Carnet.Activites.Where(a => a.Etat == Etat.Prevue && a.PrevueLe <= Carnet.Aujourdhui).OrderBy(a => a.PrevueLe).ToList(); }
-@if (aujourdhui.Count > 0)
+<BonMoment />
+
+@{ var prevues = Carnet.Activites.Where(a => a.Etat == Etat.Prevue && a.PrevueLe <= Carnet.Aujourdhui).OrderBy(a => a.PrevueLe).ToList(); }
+@if (prevues.Count > 0)
 {
     <section>
         <h2>Prévu</h2>
         <ul class="liste">
-            @foreach (var a in aujourdhui)
+            @foreach (var a in prevues)
             {
                 <li class="ligne">
-                    <div><strong>@a.Titre</strong>@if (a.PrevueLe < Carnet.Aujourdhui) { <small>@Mots.Jour(a.PrevueLe!.Value, Carnet.Aujourdhui)</small> }</div>
+                    <div><strong>@a.Titre</strong>@if (a.PrevueLe < Carnet.Aujourdhui) { <small>@Mots.Jour(a.PrevueLe!.Value, Carnet.Aujourdhui)</small> }
+                        @if (a.Note.Length > 0) { <small><TexteLie Texte="@a.Note" /></small> }</div>
                     <button type="button" @onclick="() => Demarrer(a)">Je m'y mets</button>
                 </li>
             }
