@@ -3,7 +3,10 @@ namespace Lubie.Coeur;
 /// <summary>Ce que la personne vit maintenant, et ce dont elle dispose.</summary>
 public sealed record Contexte
 {
+    /// <summary>À l'heure de la personne : le jour et le moment de la journée en viennent.</summary>
     public required DateTimeOffset Maintenant { get; init; }
+    public DateOnly Jour => DateOnly.FromDateTime(Maintenant.DateTime);
+    public Creneau Creneau => Maintenant.Hour switch { >= 5 and < 12 => Creneau.Matin, >= 12 and < 18 => Creneau.ApresMidi, _ => Creneau.Soir };
     public int? Humeur { get; init; }
     public int Energie { get; init; } = 2;
     public int Minutes { get; init; } = 60;
@@ -16,7 +19,7 @@ public sealed record Contexte
 
 public sealed record Suggestion(Envie Envie, double Score, IReadOnlyList<string> Raisons);
 
-public enum Obstacle { Duree, Energie, Lieu, Compagnie, Cout, Reportee, DejaPrevue }
+public enum Obstacle { Duree, Energie, Lieu, Compagnie, Cout, Creneau, Reportee, DejaPrevue, Passee }
 
 public sealed record Propositions(IReadOnlyList<Suggestion> Suggestions, IReadOnlyDictionary<Obstacle, int> Ecartees, bool ResteDesIdees);
 
@@ -27,6 +30,8 @@ public sealed record Propositions(IReadOnlyList<Suggestion> Suggestions, IReadOn
 public static class Moteur
 {
     public const int NombreDeSuggestions = 3;
+    /// <summary>En dessous, la date limite d'une envie se dit et la fait remonter.</summary>
+    public const int JoursDUrgence = 14;
 
     public static Propositions Proposer(IEnumerable<Envie> envies, IReadOnlyList<Activite> activites, Contexte contexte)
     {
@@ -54,7 +59,9 @@ public static class Moteur
     private static Obstacle? CeQuiEmpeche(Envie envie, List<Activite> siennes, Contexte c)
     {
         if (siennes.Any(a => a.Etat is Etat.Prevue or Etat.EnCours)) return Obstacle.DejaPrevue;
+        if (envie.JusquAu < c.Jour) return Obstacle.Passee;
         if (envie.ReporteeJusquA > c.Maintenant) return Obstacle.Reportee;
+        if (envie.Creneau != Creneau.PeuImporte && envie.Creneau != c.Creneau) return Obstacle.Creneau;
         if (envie.Minutes > c.Minutes) return Obstacle.Duree;
         if (envie.Effort - c.Energie >= 2) return Obstacle.Energie;
         if (c.Lieu != Lieu.PeuImporte && envie.Lieu != Lieu.PeuImporte && envie.Lieu != c.Lieu) return Obstacle.Lieu;
@@ -82,6 +89,13 @@ public static class Moteur
 
         // L'élan : à quel point on en a envie.
         Compter(0.6 * (envie.Ardeur - 1), envie.Ardeur == 3 ? "tu en as très envie" : null);
+
+        // La date limite : plus elle approche, plus l'envie remonte.
+        if (envie.JusquAu is { } limite && limite.DayNumber - c.Jour.DayNumber is var reste && reste <= JoursDUrgence)
+            Compter(2.0 * (1 - reste / (JoursDUrgence + 1.0)), Mots.Reste(reste));
+
+        // Les reports : repoussée encore et encore, elle laisse la place, sans disparaître.
+        Compter(-0.25 * Math.Min(4, envie.Reports));
 
         // L'attente : une envie qui dort remonte doucement, jusqu'à un mois et demi.
         var derniere = siennes.Where(a => a.Etat == Etat.Faite && a.FinLe is not null).Select(a => a.FinLe!.Value).DefaultIfEmpty().Max();

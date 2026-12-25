@@ -1,12 +1,14 @@
 // Ouvre Lubie dans un Chrome sans fenêtre, reprend le carnet d'exemple, photographie chaque écran,
 // puis coupe le réseau pour vérifier que l'appli s'ouvre toujours.
-//   node outils/captures.mjs <adresse> <demo.json> <dossier>
+//   node outils/captures.mjs <adresse> <demo.json> <dossier> [ecrans|carnet|journal]
+// Sans dernier mot, les trois parties à la suite ; avec, une seule, pour les lancer en même temps.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-const [adresse, demo, dossier] = process.argv.slice(2);
+const [adresse, demo, dossier, partie] = process.argv.slice(2);
+const faire = nom => !partie || partie === nom;
 mkdirSync(dossier, { recursive: true });
 const profil = mkdtempSync(join(tmpdir(), 'lubie-'));
 const navigateur = process.env.CHROME ?? [process.env.LOCALAPPDATA, process.env.ProgramFiles, process.env['ProgramFiles(x86)']]
@@ -62,7 +64,7 @@ const ecrire = async (champ, valeur) => {
 const verifier = async (expression, quoi) => { if (!await evaluer(expression)) throw new Error('Raté : ' + quoi); };
 const sansDebordement = async ou => verifier(`[...document.querySelectorAll('body *')].every(e => e.getBoundingClientRect().right <= 391)`, 'débordement sur ' + ou);
 
-async function essayerLesNouveautes() {
+async function essayerLeJournal() {
     await aller('./');
     await verifier(`document.querySelector('.rappel').innerText.includes('Ta dernière sauvegarde a 5 semaines')`, 'le rappel de sauvegarde');
     await evaluer(`document.querySelector('.rappel').scrollIntoView({ block: 'end' }); window.scrollBy(0, 100)`);
@@ -84,7 +86,7 @@ async function essayerLesNouveautes() {
 
     await aller('envies');
     await ecrire('input[type=search]', 'EXPO');
-    await verifier(`document.querySelectorAll('.liste li').length === 1`, 'la recherche');
+    await verifier(`document.querySelectorAll('.page > .liste li').length === 1`, 'la recherche');
     await photo('recherche');
     await ecrire('input[type=search]', 'zzz');
     await verifier(`document.querySelector('.rien')`, 'la recherche sans résultat');
@@ -138,17 +140,124 @@ async function essayerLesNouveautes() {
     console.log('Journal, corrections, annulations, recherche, rappel, raccourci et partage marchent.');
 }
 
+const reprendre = async fichier => {
+    const { root } = await dire('DOM.getDocument');
+    const { nodeId } = await dire('DOM.querySelector', { nodeId: root.nodeId, selector: 'input[type=file]' });
+    await dire('DOM.setFileInputFiles', { nodeId, files: [resolve(fichier)] });
+    await jusqua(`document.querySelector('.message')?.innerText.startsWith('Sauvegarde reprise')`, 'la reprise du carnet');
+};
+const message = async texte => jusqua(`document.querySelector('.message span')?.innerText === ${JSON.stringify(texte)}`, `le message « ${texte} »`);
+const contient = texte => `document.querySelector('.page').innerText.includes(${JSON.stringify(texte)})`;
+
+async function essayerLeCarnet() {
+    // Une date limite se voit, et une date passée se range à part.
+    await aller('envies');
+    await verifier(contient('Plus que 6 jours'), 'la date limite dans la liste');
+    await verifier(contient('Date passée (1)'), 'les envies dont la date est passée');
+    await evaluer(`document.querySelector('.filtres summary').click()`);
+    await attendre(200);
+    await sansDebordement('les dates passées');
+    await photo('date-passee');
+
+    // Le même nom sans accent est la même envie.
+    await ecrire('.ajout input', "essayer l'ESCALADE");
+    await cliquer('Ajouter');
+    await message('Elle y est déjà');
+    await cliquer('Voir');
+    await jusqua(`document.querySelector('dialog[open] input[type=text]')?.value === "Essayer l'escalade"`, "l'envie déjà notée");
+    await verifier(`(r => r.bottom <= innerHeight && r.top > 0)([...document.querySelectorAll('dialog[open] button')].find(b => b.innerText === 'Enregistrer').getBoundingClientRect())`, 'Enregistrer sans faire défiler');
+    await sansDebordement('la fiche');
+    await photo('fiche');
+    await evaluer(`document.querySelector('dialog[open] input[type=date]').scrollIntoView({ block: 'center' })`);
+    await photo('fiche-date');
+    await ecrire('dialog[open] input[type=date]', await evaluer(`new Date(Date.now() + 864e5 * 2).toLocaleDateString('sv')`));
+    await cliquer('Enregistrer');
+    await jusqua(contient('Plus que 2 jours'), 'la date limite posée');
+
+    // Une envie déjà faite raconte son passé.
+    await evaluer(`[...document.querySelectorAll('.liste strong')].find(e => e.innerText === 'Jouer de la guitare').closest('button').click()`);
+    await jusqua(`/^Faite \\d+ fois, la dernière .+/.test(document.querySelector('dialog[open] .passe')?.innerText)`, "le passé de l'envie");
+    await photo('passe');
+    await evaluer(`document.querySelector('dialog[open] [aria-label=Fermer]').click()`);
+    await attendre(500);
+
+    await cliquer('Coller une liste');
+    await ecrire('dialog[open] textarea', '- Voir la mer\n[x] Déjà fait\n2. Coudre un sac\njouer de la GUITARE');
+    await photo('liste');
+    await cliquer('Ajouter 3 envies');
+    await message('2 envies ajoutées');
+    await verifier(contient('Coudre un sac'), 'la liste collée');
+    await cliquer('Annuler');
+    await jusqua(`!${contient('Coudre un sac')}`, "l'annulation de la liste");
+
+    // La limite borne le jour, et une envie repoussée trois fois pose la question.
+    await aller('./');
+    await evaluer(`document.querySelectorAll('.ciel input')[3].click()`);
+    await attendre(300);
+    await evaluer(`document.querySelectorAll('.choix')[1].querySelectorAll('input')[5].click()`);
+    for (let i = 0; i < 4 && !await evaluer(contient('Repoussée 3 fois')); i++) await cliquer('Autres idées');
+    await verifier(contient('Repoussée 3 fois. Toujours envie ?'), 'la question après trois reports');
+    await evaluer(`[...document.querySelectorAll('.suggestion')].find(e => e.innerText.includes('Repoussée')).scrollIntoView({ block: 'center' })`);
+    await photo('repoussee');
+    await sansDebordement('les suggestions');
+    for (let i = 0; i < 4 && !await evaluer(contient("Voir l'expo photo")); i++) await cliquer('Autres idées');
+    await verifier(`[...document.querySelectorAll('.suggestion')].find(e => e.innerText.includes("l'expo photo")).innerText.toLowerCase().includes('plus que 6 jours')`, 'la raison de la date limite');
+    await evaluer(`[...[...document.querySelectorAll('.suggestion')].find(e => e.innerText.includes("l'expo photo")).querySelectorAll('button')].find(b => b.innerText === 'Planifier').click()`);
+    await jusqua(`document.querySelector('dialog[open]')?.innerText.includes("Possible jusqu'au")`, 'la limite en planifiant');
+    await photo('planifier');
+    await evaluer(`document.querySelector('dialog[open] [aria-label=Fermer]').click()`);
+    await attendre(500);
+
+    // Une activité oubliée depuis hier se termine hier.
+    const hier = new Date(Date.now() - 26 * 36e5), oubli = join(profil, 'oubli.json'), fiche = { creeLe: hier, modifieLe: hier, supprimee: false, profilId: 'demo-profil' };
+    writeFileSync(oubli, JSON.stringify({ format: 'thymos', version: 1, exporteLe: hier, activites: [
+        { ...fiche, id: 'oubli', titre: 'Ranger la cave', categorie: 'ChezSoi', etat: 'EnCours', debutLe: hier, humeurAvant: 2 }] }));
+    await aller('reglages');
+    await reprendre(oubli);
+    await aller('activites');
+    await cliquer("C'est fait");
+    await verifier(`document.querySelector('dialog[open]').innerText.includes('Comment ça allait après ?') && document.querySelectorAll('dialog[open] .choix label').length === 2`, 'la question sur la fin');
+    await evaluer(`document.querySelectorAll('dialog[open] .ciel input')[3].click()`);
+    await attendre(200);
+    await photo('oubli');
+    await cliquer('Terminer');
+    await message('Noté. Ton humeur est montée.');
+    await verifier(`!(document.querySelector('section h2 + h3.jour + ul') ?.previousElementSibling.innerText === "Aujourd'hui" && document.querySelector('h3.jour + ul').innerText.includes('Ranger la cave'))`, "l'activité oubliée rangée à son jour");
+
+    // Une activité libre rejoint la réserve.
+    await evaluer(`[...document.querySelectorAll('.liste strong')].find(e => e.innerText === 'Ranger la cave').closest('button').click()`);
+    await attendre(400);
+    await photo('refaire');
+    await cliquer('Envie de recommencer ? La mettre dans tes envies');
+    await message('Dans ta réserve');
+    await aller('envies');
+    await verifier(contient('Ranger la cave'), "l'activité devenue envie");
+
+    await aller('bilan');
+    await evaluer(`document.querySelector('.semaine').scrollIntoView({ block: 'center' })`);
+    await verifier(`document.querySelectorAll('.semaine circle').length >= 4`, 'la semaine type');
+    await sansDebordement('la semaine type');
+    await photo('semaine');
+
+    // Le fichier du journal : on lit ce que la page donne à télécharger.
+    await aller('journal');
+    await evaluer(`(() => { const creer = URL.createObjectURL; URL.createObjectURL = b => { b.text().then(t => window.recu = b.type + '|' + t); return creer(b); }; })()`);
+    await cliquer('Emporter');
+    await photo('emporter');
+    await cliquer('Créer le fichier');
+    await jusqua(`window.recu?.startsWith('text/plain|Journal\\nDu ') && window.recu.includes('Ranger la cave (humeur : pas terrible, puis bien)')`, 'le journal en texte');
+    console.log('Dates limites, doublons, liste, passé, reports, oubli, semaine type et journal en texte marchent.');
+}
+
 let code = 0;
 try {
     for (const domaine of ['Page', 'Runtime', 'Log', 'DOM', 'Network']) await dire(domaine + '.enable');
     await dire('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await theme('light');
     await aller('reglages');
-    const { root } = await dire('DOM.getDocument');
-    const { nodeId } = await dire('DOM.querySelector', { nodeId: root.nodeId, selector: 'input[type=file]' });
-    await dire('DOM.setFileInputFiles', { nodeId, files: [resolve(demo)] });
-    await jusqua(`document.querySelector('.message')?.innerText.startsWith('Sauvegarde reprise')`, 'la reprise du carnet');
+    await reprendre(demo);
 
+    if (faire('ecrans')) {
     await aller('./');
     await evaluer(`document.querySelectorAll('.ciel input')[3].click()`);
     await attendre(300);
@@ -165,7 +274,10 @@ try {
     await aller('bilan');
     await photo('bilan-sombre');
     await theme('light');
-    await essayerLesNouveautes();
+    }
+    if (faire('carnet')) await essayerLeCarnet();
+    if (faire('journal')) await essayerLeJournal();
+    if (faire('ecrans')) {
     await dire('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
     await attendre(300);
     await photo('grand-ecran');
@@ -178,9 +290,10 @@ try {
     const envies = await evaluer(`document.querySelectorAll('.liste li').length`);
     if (!servi || !envies) throw new Error(`hors ligne : servi ${servi}, ${envies} envies`);
     console.log(`Hors ligne, l'appli s'ouvre et montre ${envies} envies.`);
+    }
     if (erreurs.length) throw new Error('Erreurs dans la page :\n' + erreurs.join('\n'));
     console.log('Aucune erreur dans la page.');
-} catch (e) { console.error(e.message, erreurs); await photo('echec').catch(() => { }); code = 1; }
+} catch (e) { console.error(e.message, erreurs); await photo('echec-' + (partie ?? 'tout')).catch(() => { }); code = 1; }
 fil.close();
 chrome.kill();
 await attendre(1000);

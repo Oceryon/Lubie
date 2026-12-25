@@ -11,13 +11,15 @@ public interface IAppareil
     /// <summary>Où dorment les données, dit à la personne.</summary>
     string OuSontLesDonnees { get; }
     /// <summary>Remet un fichier à la personne : téléchargement ou menu de partage.</summary>
-    Task Remettre(string nom, string contenu);
+    Task Remettre(string nom, string contenu, string type, string titre);
+    /// <summary>Efface les fichiers déjà remis dont l'appareil a gardé une copie.</summary>
+    void Oublier() { }
     /// <summary>Accorde ce qui entoure la page, barres du téléphone comprises.</summary>
     void SuivreLeTheme(Theme theme) { }
 
     async Task Sauvegarder(Carnet carnet)
     {
-        await Remettre($"lubie-{carnet.Aujourdhui:yyyy-MM-dd}.json", carnet.Exporter());
+        await Remettre($"lubie-{carnet.Aujourdhui:yyyy-MM-dd}.json", carnet.Exporter(), "application/json", "Sauvegarde de Lubie");
         await carnet.NoterLaSauvegarde();
     }
 }

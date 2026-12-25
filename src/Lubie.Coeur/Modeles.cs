@@ -6,6 +6,9 @@ public enum Compagnie { PeuImporte, Seul, Accompagne }
 
 public enum Cout { Gratuit, Petit, Important }
 
+/// <summary>Le moment de la journée. Le soir va jusqu'à cinq heures du matin.</summary>
+public enum Creneau { PeuImporte, Matin, ApresMidi, Soir }
+
 public enum Categorie { Bouger, Creer, Apprendre, SeReposer, VoirDuMonde, Decouvrir, ChezSoi, Jouer }
 
 public enum Etat { Prevue, EnCours, Faite }
@@ -55,6 +58,14 @@ public sealed record Envie : FicheDeProfil
     public bool Realisee { get; set; }
     /// <summary>« Pas aujourd'hui » : l'envie n'est plus proposée avant cette date.</summary>
     public DateTimeOffset? ReporteeJusquA { get; set; }
+    /// <summary>Combien de fois « Pas aujourd'hui » depuis la dernière fois qu'elle a été faite.</summary>
+    public int Reports { get; set; }
+    public Creneau Creneau { get; set; }
+    /// <summary>Le dernier jour possible, pour une exposition ou une saison. Passé ce jour, l'envie n'est plus proposée.</summary>
+    public DateOnly? JusquAu { get; set; }
+
+    /// <summary>Les durées proposées.</summary>
+    public static IReadOnlyList<int> Durees { get; } = [15, 30, 60, 120, 240, 480];
 }
 
 public sealed record Activite : FicheDeProfil
@@ -67,6 +78,8 @@ public sealed record Activite : FicheDeProfil
     public DateOnly? PrevueLe { get; set; }
     public DateTimeOffset? DebutLe { get; set; }
     public DateTimeOffset? FinLe { get; set; }
+    /// <summary>Vrai quand on l'a terminée après coup : l'heure de fin est une supposition, la durée ne se mesure pas.</summary>
+    public bool FinEstimee { get; set; }
     public int? HumeurAvant { get; set; }
     public int? HumeurApres { get; set; }
 }

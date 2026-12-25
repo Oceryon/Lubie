@@ -1,34 +1,40 @@
 @inherits Ecran
 @* Choisir un jour, pour planifier une envie ou déplacer une activité. *@
 <Feuille @ref="_feuille" Titre="@($"Quand ? {_titre}")">
+    @if (_limite is { } fin)
+    {
+        <p class="discret">Possible jusqu'au @Mots.Date(fin, Carnet.Aujourdhui).</p>
+    }
     <div class="jours">
-        @foreach (var jour in Proches())
+        @foreach (var jour in Proches().Where(j => !(j > _limite)))
         {
             <button type="button" @onclick="() => Choisir(jour)">@Mots.Jour(jour, Carnet.Aujourdhui)</button>
         }
     </div>
     <label class="champ">Un autre jour
-        <input type="date" min="@Carnet.Aujourdhui.ToString("yyyy-MM-dd")" @bind="_autre" />
+        <input type="date" min="@Iso(Carnet.Aujourdhui)" max="@(_limite is { } l ? Iso(l) : null)" @bind="_autre" />
     </label>
     <div class="actions">
-        <button type="button" class="fort" disabled="@(_autre is null || _autre < Carnet.Aujourdhui)" @onclick="() => Choisir(_autre!.Value)">Choisir ce jour</button>
+        <button type="button" class="fort" disabled="@(_autre is null || _autre < Carnet.Aujourdhui || _autre > _limite)" @onclick="() => Choisir(_autre!.Value)">Choisir ce jour</button>
     </div>
 </Feuille>
 
 @code {
     private Feuille _feuille = null!;
     private string _titre = "";
-    private DateOnly? _autre;
+    private DateOnly? _autre, _limite;
     private Func<DateOnly, Task>? _faire;
 
-    public void Ouvrir(string titre, Func<DateOnly, Task> faire)
+    /// <param name="envie">Celle qu'on planifie : sa date limite borne le choix, sauf si elle est déjà passée.</param>
+    public void Ouvrir(string titre, Envie? envie, Func<DateOnly, Task> faire)
     {
         (_titre, _faire, _autre) = (titre, faire, null);
+        _limite = envie is not null && !Carnet.EstPassee(envie) ? envie.JusquAu : null;
         _feuille.Ouvrir();
         StateHasChanged();
     }
 
-    public void Planifier(Envie envie) => Ouvrir(envie.Titre, async jour =>
+    public void Planifier(Envie envie) => Ouvrir(envie.Titre, envie, async jour =>
     {
         await Carnet.Planifier(envie, jour);
         Messages.Dire($"C'est prévu : {Mots.Jour(jour, Carnet.Aujourdhui).ToLower(Mots.Francais)}");

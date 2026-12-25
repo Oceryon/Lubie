@@ -119,6 +119,7 @@
     private async Task ToutEffacer()
     {
         await Carnet.ToutEffacer();
+        Appareil.Oublier();
         await _effacer.Fermer();
         Messages.Dire("Tout est effacé");
     }

@@ -1,6 +1,10 @@
 @inherits Ecran
 <Feuille @ref="_feuille" Titre="@(_activite?.Titre ?? "")">
-    <Ciel Question="Et maintenant, comment ça va ?" Petit Niveau="_niveau" NiveauChanged="n => _niveau = n" />
+    @if (_fin is { } fin)
+    {
+        <Choix Libelle="C'était quand ?" Options="@([(true, Dire(fin)), (false, "À l'instant")])" @bind-Valeur="_apresCoup" />
+    }
+    <Ciel Question="@(_fin is not null && _apresCoup ? "Comment ça allait après ?" : "Et maintenant, comment ça va ?")" Petit Niveau="_niveau" NiveauChanged="n => _niveau = n" />
     <label class="champ">Un mot, si tu veux
         <textarea rows="2" maxlength="2000" @bind="_note"></textarea>
     </label>
@@ -14,18 +18,28 @@
     private Activite? _activite;
     private int? _niveau;
     private string _note = "";
+    /// <summary>L'heure à laquelle elle a dû finir, quand on ne l'a pas terminée sur le moment.</summary>
+    private DateTimeOffset? _fin;
+    private bool _apresCoup;
 
     public void Ouvrir(Activite activite)
     {
-        (_activite, _niveau, _note) = (activite, null, "");
+        (_activite, _niveau, _note, _fin, _apresCoup) = (activite, null, "", Carnet.FinProbable(activite), true);
         _feuille.Ouvrir();
         StateHasChanged();
+    }
+
+    private string Dire(DateTimeOffset fin)
+    {
+        var jour = Mots.Jour(Carnet.JourDe(fin), Carnet.Aujourdhui);
+        // D'une activité prévue un jour passé, on ne sait pas l'heure.
+        return _activite!.DebutLe is null ? jour : $"{jour}, vers {Carnet.HeureLocale(fin):HH:mm}";
     }
 
     private async Task Finir()
     {
         if (_activite is null) return;
-        var annuler = await Carnet.Terminer(_activite, _niveau, _note);
+        var annuler = await Carnet.Terminer(_activite, _niveau, _note, _apresCoup ? _fin : null);
         await _feuille.Fermer();
         Messages.Dire(_niveau > _activite.HumeurAvant ? "Noté. Ton humeur est montée." : "Noté.", "Annuler", annuler);
     }

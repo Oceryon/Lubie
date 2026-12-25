@@ -142,6 +142,7 @@ button:disabled { opacity: .5; cursor: default; }
 button.fort { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); }
 button.danger { color: var(--danger); }
 button.lien { background: none; border-color: transparent; color: var(--accent); padding-inline: .5rem; }
+form > button.lien { text-align: left; padding-inline: 0; }
 button.large, .bouton.large { width: 100%; margin-top: 1rem; }
 a.bouton { color: inherit; text-decoration: none; }
 .rond { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; min-height: 0; padding: 0; flex: none; border: 0; background: none; color: var(--sourdine); border-radius: 50%; }
@@ -151,6 +152,7 @@ a.bouton { color: inherit; text-decoration: none; }
 .bouton:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 .champ { display: block; margin-top: 1.25rem; font-weight: 600; }
+.passe { margin: 0; }
 
 input[type=text], input[type=search], input[type=date], input[type=time], select, textarea {
     display: block;
@@ -269,6 +271,7 @@ button.ligne:focus-visible { outline-offset: -4px; }
 .suggestions { list-style: none; margin: 1.25rem 0 0; padding: 0; display: grid; gap: .75rem; }
 .suggestion { background: var(--surface); border-radius: 1rem; padding: 1.125rem 1rem .875rem; box-shadow: var(--ombre); }
 .suggestion p { margin: .25rem 0 0; }
+.suggestion p .lien { padding-inline: 0; }
 .raisons { color: var(--encre); }
 
 .encours { background: var(--accent-pale); border-radius: 1rem; padding: 1rem; margin-bottom: 1rem; }
@@ -296,6 +299,12 @@ button.ligne:focus-visible { outline-offset: -4px; }
 .cible { fill: transparent; cursor: pointer; }
 .courbe figcaption { display: flex; justify-content: space-between; gap: 1rem; margin-top: .5rem; min-height: 1.5rem; font-size: .875rem; color: var(--sourdine); }
 .courbe figcaption strong { color: var(--encre); }
+
+.semaine { list-style: none; display: grid; grid-template-columns: repeat(7, 1fr); margin: 1rem 0; padding: 1rem .5rem; background: var(--surface); border-radius: 1rem; box-shadow: var(--ombre); text-align: center; font-size: .875rem; }
+.semaine svg { display: block; width: 100%; max-width: 2.75rem; margin: 0 auto .375rem; }
+.semaine span { display: block; color: var(--sourdine); }
+.semaine strong { font-variant-numeric: tabular-nums; }
+.semaine .lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .effets { width: 100%; border-collapse: collapse; font-size: .9375rem; margin-top: 1rem; }
 .effets caption { text-align: left; font-weight: 600; padding-bottom: .25rem; }

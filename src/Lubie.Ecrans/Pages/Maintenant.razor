@@ -88,11 +88,16 @@
                 {
                     <li class="suggestion" @key="s.Envie.Id">
                         <h3>@s.Envie.Titre</h3>
-                        <p class="discret">@Listes.Resume(s.Envie)</p>
+                        <p class="discret">@Listes.Resume(s.Envie, Carnet.Aujourdhui)</p>
                         @if (s.Envie.Note.Length > 0) { <p class="note"><TexteLie Texte="@s.Envie.Note" /></p> }
                         @if (s.Raisons.Count > 0)
                         {
                             <p class="raisons">@Mots.Majuscule(string.Join(", ", s.Raisons))</p>
+                        }
+                        @if (s.Envie.Reports >= ReportsAvantDeDemander)
+                        {
+                            <p class="discret">Repoussée @s.Envie.Reports fois. Toujours envie ?
+                                <button type="button" class="lien" @onclick='() => Supprimer(s.Envie, "Envie laissée partir")'>La laisser partir</button></p>
                         }
                         <div class="actions">
                             <button type="button" class="fort" @onclick="() => Commencer(s.Envie)">Je m'y mets</button>
@@ -120,6 +125,7 @@
     private FeuilleJour _jour = null!;
     private FeuilleIdees _idees = null!;
     private FeuilleEnvie _fiche = null!;
+    private const int ReportsAvantDeDemander = 3;
     private bool _ecrit;
     private string _mot = "";
 
@@ -201,6 +207,8 @@
             Obstacle.Lieu => $"{sujet} {(s ? "se font" : "se fait")} ailleurs.",
             Obstacle.Compagnie => $"{sujet} {(s ? "ne se font" : "ne se fait")} pas dans cette compagnie.",
             Obstacle.Cout => $"{sujet} {(s ? "ne sont pas gratuites" : "n'est pas gratuite")}.",
+            Obstacle.Creneau => $"{sujet} {(s ? "attendent" : "attend")} un autre moment de la journée.",
+            Obstacle.Passee => $"{sujet} {(s ? "ont" : "a")} une date limite passée.",
             Obstacle.Reportee => $"{sujet} {(s ? "sont reportées" : "est reportée")} à demain.",
             _ => $"{sujet} {(s ? "sont déjà prévues" : "est déjà prévue")}.",
         };

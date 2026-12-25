@@ -32,7 +32,7 @@
                     <div class="actions">
                         <button type="button" class="fort" @onclick="() => _ressenti.Ouvrir(a)">C'est fait</button>
                         <button type="button" @onclick="() => Demarrer(a)">Je m'y mets</button>
-                        <button type="button" @onclick="() => _jour.Ouvrir(a.Titre, j => Carnet.Deplacer(a, j))">Déplacer</button>
+                        <button type="button" @onclick="() => _jour.Ouvrir(a.Titre, Carnet.Envie(a.EnvieId), j => Carnet.Deplacer(a, j))">Déplacer</button>
                         <button type="button" class="lien" @onclick='() => Supprimer(a, "Activité retirée")'>Retirer</button>
                     </div>
                 </li>

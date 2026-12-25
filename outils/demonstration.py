@@ -30,13 +30,17 @@ ENVIES = [
     ("Essayer l'escalade", "Bouger", 120, 3, 2, "Dehors", None, 47),
     ("Lire le roman offert à Noël", "SeReposer", 30, 1, 2, "PeuImporte", None, 25),
     ("Cuisiner un plat jamais essayé", "Creer", 120, 2, 2, "Maison", None, 4),
+    ("Voir les illuminations", "Decouvrir", 60, 1, 2, "Dehors", None, 20),
 ]
+JOURS_LIMITES = {titre: (maintenant + timedelta(days=jours)).date().isoformat() for titre, jours in (("Voir l'expo photo", 6), ("Voir les illuminations", -4))}
 MOTS = ["Mal dormi.", "Bonne nouvelle au téléphone.", "Journée longue, mais le soir était doux.", "Rien de spécial."]
 envies, activites, humeurs = [], [], []
 for i, (titre, genre, minutes, effort, ardeur, lieu, effet, attente) in enumerate(ENVIES):
     envies.append(fiche(f"demo-envie-{i}", maintenant - timedelta(days=attente), titre=titre, categorie=genre,
                         minutes=minutes, effort=effort, ardeur=ardeur, lieu=lieu,
-                        note="Jusqu'au 31, horaires sur https://exemple.fr/expo." if titre == "Voir l'expo photo" else ""))
+                        note="Horaires sur https://exemple.fr/expo." if titre == "Voir l'expo photo" else "",
+                        jusquAu=JOURS_LIMITES.get(titre), reports=3 if titre == "Lire le roman offert à Noël" else 0,
+                        creneau="Soir" if titre.startswith("Cuisiner") else "PeuImporte"))
 
 niveau = 3.0
 for jour in range(45, 0, -1):

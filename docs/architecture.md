@@ -42,7 +42,7 @@ La clé de signature est dans les secrets du dépôt (`CLE_ANDROID`, `CLE_ANDROI
 
 - `outils/publier-web.py` : prépare le site.
 - `outils/demonstration.py` : écrit un carnet d'exemple.
-- `outils/captures.mjs` : se sert des écrans, les photographie et vérifie le mode hors ligne.
+- `outils/captures.mjs` : se sert des écrans, les photographie et vérifie le mode hors ligne. Ses trois parties peuvent tourner en même temps.
 - `outils/essai-android.py` : se sert de l'appli sur un Android branché ou simulé, mise à jour depuis la version précédente comprise. Il efface les données de Lubie : pas sur un téléphone où l'on s'en sert.
 - `outils/icones.py` : dessine les icônes web.
 

@@ -11,7 +11,7 @@
         <label class="champ">Un mot, si tu veux
             <textarea rows="3" maxlength="2000" @bind="_note"></textarea>
         </label>
-        <div class="actions">
+        <div class="actions collees">
             <button type="submit" class="fort" disabled="@(_niveau is null)">Enregistrer</button>
             @if (!_nouvelle)
             {

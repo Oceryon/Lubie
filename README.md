@@ -13,9 +13,9 @@ Jusqu'à la version 1.1.0, l'appli s'appelait Thymos.
 ## Ce que ça fait
 
 - **Maintenant** : tu places le soleil à la hauteur de ton humeur, tu dis ton énergie et ton temps. Trois idées sortent de ta réserve, avec la raison de chacune quand il y en a une.
-- **Envies** : la réserve. Un nom suffit ; durée, effort, lieu, compagnie et budget se précisent si tu veux.
+- **Envies** : la réserve. Un nom suffit ; durée, effort, lieu, compagnie, budget, moment de la journée et date limite se précisent si tu veux. Une liste tenue ailleurs se colle d'un coup.
 - **Activités** : ce que tu prévois, ce que tu fais, et ce que ça t'a fait.
-- **Bilan** : la courbe de ton humeur, les activités qui la font monter ou descendre, les envies qui dorment. De là s'ouvre le **journal**, où tout se relit et se corrige.
+- **Bilan** : la courbe de ton humeur, les activités qui la font monter ou descendre, ta semaine type, les envies qui dorment. De là s'ouvre le **journal**, où tout se relit, se corrige et s'emporte en fichier texte.
 
 Un texte ou un lien partagé depuis une autre appli devient une envie (Android, et version web installée avec Chrome ou Edge). Les changements de chaque version sont dans [`NOUVEAUTES.md`](NOUVEAUTES.md).
 
@@ -39,7 +39,7 @@ Une fois ouverte, la version web marche sans réseau.
 
 ## Comment les idées sont choisies
 
-Des règles, pas d'intelligence artificielle, toutes dans [`Moteur.cs`](src/Lubie.Coeur/Moteur.cs). Une envie est écartée si elle ne tient pas dans ton temps, si elle demande bien plus d'énergie que tu n'en as, ou si elle ne va pas avec le lieu, la compagnie ou le budget. Les autres sont classées selon ton élan, l'attente, et ce qu'elles t'ont fait les fois précédentes.
+Des règles, pas d'intelligence artificielle, toutes dans [`Moteur.cs`](src/Lubie.Coeur/Moteur.cs). Une envie est écartée si elle ne tient pas dans ton temps, si elle demande bien plus d'énergie que tu n'en as, ou si elle ne va pas avec le lieu, la compagnie, le budget ou l'heure. Les autres sont classées selon ton élan, l'attente, la date limite, et ce qu'elles t'ont fait les fois précédentes.
 
 Lubie ne dit qu'une activité te réussit qu'après trois relevés d'humeur avant et après. C'est un indice, pas une preuve, et ce n'est pas un outil médical. En cas de détresse, en France, le [3114](https://3114.fr) répond jour et nuit.
 

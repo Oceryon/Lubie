@@ -32,6 +32,15 @@ else
     <div class="vide"><p>Aucune humeur notée sur cette période. Deux touches par jour suffisent pour voir quelque chose se dessiner.</p></div>
 }
 
+@if (bilan.SemaineParlante)
+{
+    <section>
+        <h2>Ta semaine type</h2>
+        <p class="discret">L'humeur moyenne de chaque jour, sur trois mois.</p>
+        <Semaine Jours="bilan.Semaine" />
+    </section>
+}
+
 <a class="bouton large" href="journal">Ouvrir le journal</a>
 
 <section>

@@ -89,15 +89,25 @@ internal sealed class Telephone : IAppareil
 {
     public string OuSontLesDonnees => "Tout reste sur ce téléphone, dans l'appli. La désinstaller efface le carnet.";
 
-    public async Task Remettre(string nom, string contenu)
+    public async Task Remettre(string nom, string contenu, string type, string titre)
     {
         var chemin = Path.Combine(FileSystem.CacheDirectory, nom);
         await File.WriteAllTextAsync(chemin, contenu);
         await MainThread.InvokeOnMainThreadAsync(() => Share.Default.RequestAsync(new ShareFileRequest
         {
-            Title = "Sauvegarde de Lubie",
-            File = new ShareFile(chemin, "application/json"),
+            Title = titre,
+            File = new ShareFile(chemin, type),
         }));
+    }
+
+    /// <summary>Un fichier partagé passe par le cache de l'appli, où il resterait après « Tout effacer ».</summary>
+    public void Oublier()
+    {
+        foreach (var fichier in Directory.EnumerateFiles(FileSystem.CacheDirectory, "lubie-*", SearchOption.AllDirectories).ToList())
+        {
+            try { File.Delete(fichier); }
+            catch (IOException) { } // Une autre appli le lit encore : Android videra le cache.
+        }
     }
 
     public void SuivreLeTheme(Theme theme) => MainThread.BeginInvokeOnMainThread(() =>

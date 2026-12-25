@@ -122,8 +122,8 @@ public class CarnetTests
     {
         var (carnet, _, _) = await Ouvrir();
         await carnet.Enregistrer(new Envie { Titre = "lire un chapitre" });
-        Assert.Equal(IdeesDeDepart.Toutes.Count - 1, await carnet.Piocher(IdeesDeDepart.Toutes));
-        Assert.Equal(0, await carnet.Piocher(IdeesDeDepart.Toutes));
+        Assert.Equal(IdeesDeDepart.Toutes.Count - 1, (await carnet.Piocher(IdeesDeDepart.Toutes)).Count);
+        Assert.Empty(await carnet.Piocher(IdeesDeDepart.Toutes));
     }
 
     [Fact]
