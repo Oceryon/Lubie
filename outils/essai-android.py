@@ -204,6 +204,42 @@ def tout_en_haut():
         adb("shell", "input", "swipe", "500", "600", "500", "1800", "300")
 
 
+def haut_du_clavier():
+    """Où commence le clavier, ou rien s'il est fermé."""
+    m = re.search(r"type=ime frame=\[-?\d+,(\d+)\]\[\d+,\d+\] visible=true", adb("shell", "dumpsys", "window"))
+    return int(m.group(1)) if m else None
+
+
+def au_dessus_du_clavier(*textes):
+    for _ in range(10):
+        if haut_du_clavier():
+            break
+        time.sleep(1)
+    time.sleep(1)
+    haut = haut_du_clavier()
+    assert haut, "le clavier ne s'est pas ouvert"
+    for texte in textes:
+        _, y = attendre(texte, 5)
+        assert y < haut, f"« {texte} » est sous le clavier : {y}, qui commence à {haut}"
+
+
+def clavier():
+    """Le champ où l'on écrit et le bouton qui enregistre doivent rester visibles."""
+    rouvrir("Envies")
+    toucher("Coller une liste") if any(t == "Coller une liste" for t, _, _ in ecran()) else (tout_en_bas(), toucher("Coller une liste"))
+    toucher("Ta liste")
+    au_dessus_du_clavier("Ta liste", "Ajouter à ma réserve")
+    capturer("14-clavier")
+    adb("shell", "input", "keyevent", "BACK")
+    time.sleep(2)
+    assert not haut_du_clavier(), "le clavier devrait s'être fermé"
+    _, y = attendre("Ajouter à ma réserve")
+    assert y > 1800, f"la feuille n'est pas redescendue : {y}"
+    capturer("15-clavier-ferme")
+    adb("shell", "input", "keyevent", "BACK")
+    dire("Le clavier ne recouvre pas ce qu'on écrit")
+
+
 def ecrire(champ, texte):
     """Dans le champ qui porte cette étiquette, puis Entrée, qui envoie le formulaire même si le clavier cache le bouton."""
     toucher(champ)
@@ -218,6 +254,7 @@ def sauvegarde_protegee():
     toucher("Faire une sauvegarde")
     toucher("Protéger par un mot de passe")
     ecrire("Mot de passe", "essai-de-phrase")
+    au_dessus_du_clavier("Mot de passe")
     capturer("12-protegee")
     adb("shell", "input", "keyevent", "ENTER")
     ailleurs()
@@ -242,7 +279,7 @@ def reprise_protegee():
     attendre("Ça ne s'ouvre pas")
     toucher("Son mot de passe")
     adb("shell", "input", "keyevent", "MOVE_END")
-    for _ in range(8):
+    for _ in range(12):
         adb("shell", "input", "keyevent", "DEL")
     adb("shell", "input", "text", "essai-de-phrase")
     adb("shell", "input", "keyevent", "ENTER")
@@ -370,7 +407,7 @@ try:
 
     # L'échec de l'un n'empêche pas de voir les suivants.
     rates = []
-    for essai in (partage_recu, raccourcis_de_l_icone, reprise, journal_emporte, limite_et_liste, sauvegarde_protegee, tout_effacer, reprise_protegee):
+    for essai in (partage_recu, raccourcis_de_l_icone, reprise, journal_emporte, limite_et_liste, clavier, sauvegarde_protegee, tout_effacer, reprise_protegee):
         try:
             essai()
         except Exception as e:

@@ -10,6 +10,7 @@
 - **Activités prévues** : elles se modifient, et gardent un mot pour t'en souvenir (l'adresse, ce qu'il faut emporter).
 - **Planifier la prochaine fois** depuis une activité faite.
 - Avec un gros carnet, le journal et « Autres idées » répondent environ deux fois plus vite.
+- Corrigé : sur téléphone, le clavier recouvrait le bas des feuilles, et parfois le champ où l'on écrivait.
 
 ## 1.3.0
 

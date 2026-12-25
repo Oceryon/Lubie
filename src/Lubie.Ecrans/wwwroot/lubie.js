@@ -39,6 +39,21 @@ function reculer(pas) {
     });
 }
 
+// Le clavier recouvre la page sans la réduire (navigateurs de téléphone) : la feuille se pose alors dessus, pas dessous.
+// L'appli Android réduit la page elle-même ; il ne reste alors qu'à garder sous les yeux le champ où l'on écrit.
+const vue = window.visualViewport;
+
+function suivreLeClavier() {
+    const cache = vue.scale > 1.01 ? 0 : Math.round(innerHeight - vue.height - vue.offsetTop);
+    // En dessous, c'est la barre d'adresse qui bouge.
+    document.documentElement.style.setProperty('--clavier', (cache > 80 ? cache : 0) + 'px');
+    const champ = document.activeElement;
+    if (champ?.matches('input, textarea, select') && champ.closest('dialog')) requestAnimationFrame(() => champ.scrollIntoView({ block: 'nearest' }));
+}
+
+vue?.addEventListener('resize', suivreLeClavier);
+vue?.addEventListener('scroll', suivreLeClavier);
+
 // Avant d'aller ailleurs sur demande extérieure : une feuille oubliée fausserait le bouton retour.
 export async function toutFermer() {
     const feuilles = ouvertes.splice(0);

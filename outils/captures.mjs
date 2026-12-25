@@ -311,6 +311,20 @@ async function essayerLeSoin() {
     await ecrire('input[type=search]', 'zzz');
     await verifier(contient("Rien dans ton journal n'en parle"), 'la recherche sans résultat');
 
+    // Le clavier d'un téléphone recouvre la page sans la réduire : la feuille doit se poser dessus.
+    await aller('envies');
+    await ouvrirLaLigne('Jouer de la guitare');
+    await evaluer(`(() => { document.querySelector('dialog[open] textarea').focus();
+        Object.defineProperty(visualViewport, 'height', { configurable: true, get: () => innerHeight - 330 }); visualViewport.dispatchEvent(new Event('resize')); })()`);
+    await attendre(300);
+    await photo('clavier');
+    await verifier(`(f => f.bottom <= innerHeight - 329 && f.top >= 0)(document.querySelector('dialog[open]').getBoundingClientRect())`, 'la feuille au-dessus du clavier');
+    await verifier(`(c => c.bottom <= innerHeight - 329 - 60 && c.top > 0)(document.querySelector('dialog[open] textarea').getBoundingClientRect())`, 'le champ visible au-dessus du clavier');
+    await evaluer(`delete visualViewport.height; visualViewport.dispatchEvent(new Event('resize'))`);
+    await attendre(200);
+    await verifier(`Math.abs(document.querySelector('dialog[open]').getBoundingClientRect().bottom - innerHeight) < 1`, 'la feuille redescendue');
+    await fermer();
+
     // Une sauvegarde protégée se rouvre avec son mot de passe, et pas autrement.
     await aller('reglages');
     await evaluer(`(() => { const creer = URL.createObjectURL; URL.createObjectURL = b => { b.text().then(t => window.recu = t); return creer(b); }; })()`);
