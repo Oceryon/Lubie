@@ -88,8 +88,9 @@ else if (_ouvert)
     {
         if (adresse is not [.., >= '1' and <= '5' and var chiffre]) return;
         var niveau = chiffre - '0';
-        await Carnet.NoterHumeur(niveau);
-        Messages.Dire($"Noté : {Mots.Minuscule(Mots.Humeur(niveau))}");
+        // Un écran d'accueil s'effleure sans le vouloir : l'appui se défait.
+        var annuler = await Carnet.NoterDUnAppui(niveau);
+        Messages.Dire($"Noté : {Mots.Minuscule(Mots.Humeur(niveau))}", "Annuler", annuler);
     }
 
     /// <summary>L'appli revient à l'écran, peut-être le lendemain.</summary>

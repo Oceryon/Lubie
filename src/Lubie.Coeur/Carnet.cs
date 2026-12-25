@@ -158,6 +158,14 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
         return humeur;
     }
 
+    /// <summary>Note l'humeur du moment et rend de quoi s'en dédire : l'humeur qu'elle corrigeait revient, sinon rien ne reste.</summary>
+    public async Task<Func<Task>> NoterDUnAppui(int niveau)
+    {
+        var avant = Humeurs.LastOrDefault(h => h.ActiviteId is null);
+        var humeur = await NoterHumeur(niveau);
+        return () => Enregistrer([avant?.Id == humeur.Id ? avant with { ModifieLe = Maintenant } : Effacer(humeur)]);
+    }
+
     /// <summary>Corrige une humeur du journal, ou en ajoute une à un moment passé.</summary>
     public Task RangerHumeur(Humeur humeur, DateOnly jour, TimeOnly heure)
     {

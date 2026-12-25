@@ -167,12 +167,13 @@ public static class Installation
     /// <summary>
     /// Tout ce que les écrans attendent ; l'hôte ajoute son IStockage et son IAppareil.
     /// Le carnet est unique dans l'appli : la page web d'Android peut se charger deux fois au premier lancement,
-    /// et deux carnets ouverts en même temps créeraient chacun leur profil.
+    /// et deux carnets ouverts en même temps créeraient chacun leur profil. Les messages de même : dits dans la page
+    /// abandonnée, personne ne les lirait.
     /// </summary>
     public static IServiceCollection AjouterLubie(this IServiceCollection services) => services
         .AddSingleton(TimeProvider.System)
         .AddSingleton<Carnet>()
-        .AddScoped<Messages>()
+        .AddSingleton<Messages>()
         .AddSingleton<Moment>()
         .AddSingleton<Demandes>()
         .AddSingleton<Feuilles>()

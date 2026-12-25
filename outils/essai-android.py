@@ -188,6 +188,7 @@ def soleils_de_l_accueil():
     capturer("17-soleils")
     toucher("Au plus haut")
     attendre("Noté : au plus haut", 60)
+    attendre("Annuler")
     capturer("18-note")
     toucher("Bilan")
     adb("shell", "input", "keyevent", "HOME")
