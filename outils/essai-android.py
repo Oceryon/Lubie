@@ -107,6 +107,23 @@ try:
     attendre("Marcher sans but")
     dire("Après un arrêt brutal, l'envie est toujours là")
 
+    for _ in range(4):
+        absent("Moi")  # Le nom du profil ne s'affiche en tête que s'il y en a plusieurs.
+        adb("shell", "pm", "clear", APPLI)
+        lancer()
+        attendre("Comment ça va ?", 60)
+        toucher("Envies")
+        toucher("Piocher des idées")
+        toucher("Marcher sans but")
+        toucher("Ajouter 1 idée")
+        adb("shell", "am", "force-stop", APPLI)
+        lancer()
+        attendre("Comment ça va ?", 60)
+        toucher("Envies")
+        attendre("Marcher sans but")
+    absent("Moi")
+    dire("Quatre autres premiers lancements, toujours un seul profil")
+
     adb("shell", "cmd", "uimode", "night", "yes")
     time.sleep(3)
     capturer("4-sombre")

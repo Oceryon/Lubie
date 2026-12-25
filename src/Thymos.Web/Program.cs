@@ -10,7 +10,7 @@ CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICult
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<Racine>("#app");
 builder.Services.AjouterThymos();
-builder.Services.AddScoped<IStockage>(s => new StockageIndexedDb(s.GetRequiredService<IJSRuntime>()));
+builder.Services.AddSingleton<IStockage>(s => new StockageIndexedDb(s.GetRequiredService<IJSRuntime>()));
 builder.Services.AddScoped<IAppareil, Navigateur>();
 
 await builder.Build().RunAsync();

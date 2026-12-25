@@ -14,6 +14,15 @@ public class CarnetTests
     }
 
     [Fact]
+    public async Task Deux_ecrans_qui_ouvrent_en_meme_temps_partagent_le_meme_profil()
+    {
+        var stockage = new StockageEnMemoire();
+        var carnet = new Carnet(stockage, new Horloge(Midi));
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(carnet.Ouvrir)));
+        Assert.Single(await stockage.LireTout(), l => l.Genre == "profil");
+    }
+
+    [Fact]
     public async Task Tout_se_retrouve_apres_fermeture()
     {
         var (carnet, horloge, stockage) = await Ouvrir();
