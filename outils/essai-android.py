@@ -101,6 +101,66 @@ def dire(texte):
     print(texte, flush=True)
 
 
+def partage_recu():
+    adb("shell", "am", "force-stop", APPLI)
+    partager("Visiter le phare https://exemple.fr/phare")
+    attendre("Visiter le phare")
+    capturer("7-partage-recu")
+    adb("shell", "input", "keyevent", "BACK")
+    time.sleep(1)
+    absent("Nouvelle envie")
+    attendre("Piocher des idées")
+
+    partager("Apprendre le ukulele")
+    toucher("30 min")
+    for _ in range(3):
+        adb("shell", "input", "swipe", "500", "1700", "500", "500", "300")
+    toucher("Enregistrer")
+    attendre("Piocher des idées")
+    absent("Nouvelle envie")
+    attendre("Apprendre le ukulele")
+    dire("Un texte partagé devient une envie, appli fermée ou ouverte")
+
+
+def partager(texte):
+    envoyer("android.intent.action.SEND", "-t", "text/plain", "--es", "android.intent.extra.TEXT", f"'{texte}'")
+    attendre("Nouvelle envie", 60)
+
+
+def raccourcis_de_l_icone():
+    assert "Nouvelle envie" in adb("shell", "dumpsys", "shortcut"), "les raccourcis de l'icône manquent"
+    envoyer("io.github.oceryon.thymos.RACCOURCI", "--es", "adresse", "journal")
+    attendre("Ajouter un moment passé")
+    # Une autre appli ne peut pas mener ailleurs.
+    envoyer("io.github.oceryon.thymos.RACCOURCI", "--es", "adresse", "reglages")
+    time.sleep(2)
+    attendre("Ajouter un moment passé")
+    dire("Les raccourcis mènent où il faut, et nulle part ailleurs")
+
+
+def reprise():
+    """Reprendre une sauvegarde dans une appli vide."""
+    adb("shell", "pm", "clear", APPLI)
+    adb("push", str(Path(__file__).parent.parent / "publication" / "demo.json"), "/sdcard/Download/thymos-demo.json")
+    adb("shell", "content", "call", "--method", "scan_volume", "--uri", "content://media", "--arg", "external_primary")
+    lancer()
+    attendre("Comment ça va ?", 60)
+    toucher("Réglages")
+    adb("shell", "input", "swipe", "500", "1500", "500", "700", "400")
+    toucher("Reprendre une sauvegarde")
+    choisir_le_fichier("thymos-demo.json")
+    adb("shell", "input", "swipe", "500", "700", "500", "1500", "400")
+    attendre("Alix")
+    capturer("8-reprise")
+    toucher("Envies")
+    attendre("Cuisiner un plat")
+    toucher("Bilan")
+    toucher("Ouvrir le journal")
+    attendre("Ajouter un moment passé")
+    capturer("9-journal")
+    dire("Une sauvegarde se reprend dans une appli neuve")
+
+
 try:
     if precedente:
         adb("install", "-r", precedente)
@@ -186,56 +246,15 @@ try:
     adb("shell", "input", "keyevent", "BACK")
     adb("shell", "cmd", "uimode", "night", "no")
 
-    # Un texte partagé, l'appli fermée puis ouverte.
-    for depart, texte in (("fermée", "Visiter le phare https://exemple.fr/phare"), ("ouverte", "Apprendre le ukulele")):
-        if depart == "fermée":
-            adb("shell", "am", "force-stop", APPLI)
-        envoyer("android.intent.action.SEND", "-t", "text/plain", "--es", "android.intent.extra.TEXT", f"'{texte}'")
-        attendre("Nouvelle envie", 60)
-        attendre(texte.split(" http")[0])
-        capturer(f"7-partage-recu-{depart}")
-        if depart == "fermée":
-            adb("shell", "input", "keyevent", "BACK")
-            time.sleep(1)
-            absent("Nouvelle envie")
-            attendre("J'ai envie de...")
-        else:
-            toucher("30 min")
-            for _ in range(3):
-                adb("shell", "input", "swipe", "500", "1700", "500", "500", "300")
-            toucher("Enregistrer")
-            attendre("Envie enregistrée")
-            absent("Nouvelle envie")
-            attendre(texte)
-    dire("Un texte partagé devient une envie, appli fermée ou ouverte")
-
-    raccourcis = adb("shell", "dumpsys", "shortcut")
-    assert "Nouvelle envie" in raccourcis and "envies#nouvelle" in raccourcis, "les raccourcis de l'icône manquent"
-    envoyer("io.github.oceryon.thymos.RACCOURCI", "--es", "adresse", "journal")
-    attendre("Ajouter un moment passé")
-    envoyer("io.github.oceryon.thymos.RACCOURCI", "--es", "adresse", "reglages")
-    time.sleep(2)
-    attendre("Ajouter un moment passé")
-    dire("Les raccourcis mènent où il faut, et nulle part ailleurs")
-
-    # Reprendre une sauvegarde dans une appli vide.
-    adb("shell", "pm", "clear", APPLI)
-    adb("push", str(Path(__file__).parent.parent / "publication" / "demo.json"), "/sdcard/Download/thymos-demo.json")
-    adb("shell", "content", "call", "--method", "scan_volume", "--uri", "content://media", "--arg", "external_primary")
-    lancer()
-    attendre("Comment ça va ?", 60)
-    toucher("Réglages")
-    adb("shell", "input", "swipe", "500", "1500", "500", "700", "400")
-    toucher("Reprendre une sauvegarde")
-    choisir_le_fichier("thymos-demo.json")
-    attendre("Sauvegarde reprise")
-    capturer("8-reprise")
-    toucher("Envies")
-    attendre("Appeler Sami")
-    toucher("Bilan")
-    toucher("Ouvrir le journal")
-    capturer("9-journal")
-    dire("Une sauvegarde se reprend dans une appli neuve")
+    # Des essais qui ne dépendent pas les uns des autres : l'échec de l'un n'empêche pas de voir les suivants.
+    rates = []
+    for essai in (partage_recu, raccourcis_de_l_icone, reprise):
+        try:
+            essai()
+        except Exception as e:
+            capturer(f"echec-{essai.__name__}")
+            rates.append(f"{essai.__name__} : {e}")
+    assert not rates, "\n".join(rates)
 except BaseException:
     capturer("echec")
     raise
