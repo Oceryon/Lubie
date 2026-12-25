@@ -41,6 +41,24 @@ public sealed class Demandes
     public string? Prendre() => Interlocked.Exchange(ref _adresse, null);
 }
 
+/// <summary>Les feuilles ouvertes, pour que le téléphone puisse fermer la dernière quand on appuie sur retour.</summary>
+public sealed class Feuilles
+{
+    private readonly List<Func<Task>> _fermetures = [];
+
+    public bool Ouverte => _fermetures.Count > 0;
+
+    public void Poser(Func<Task> fermer)
+    {
+        Retirer(fermer);
+        _fermetures.Add(fermer);
+    }
+
+    public void Retirer(Func<Task> fermer) => _fermetures.Remove(fermer);
+
+    public Task FermerLaDerniere() => _fermetures.LastOrDefault()?.Invoke() ?? Task.CompletedTask;
+}
+
 /// <summary>Le petit message du bas, avec de quoi revenir en arrière.</summary>
 public sealed class Messages
 {
@@ -144,5 +162,6 @@ public static class Installation
         .AddScoped<Messages>()
         .AddSingleton<Moment>()
         .AddSingleton<Demandes>()
+        .AddSingleton<Feuilles>()
         .AddScoped<Script>();
 }
