@@ -1,4 +1,4 @@
-"""Dessine les icônes de Thymos : un soleil au-dessus de l'horizon. Demande Pillow."""
+"""Dessine les icônes de Lubie : un soleil au-dessus de l'horizon. Demande Pillow."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -41,7 +41,7 @@ def arrondir(image, rayon=.22):
     return image
 
 
-web = RACINE / "src/Thymos.Web/wwwroot"
+web = RACINE / "src/Lubie.Web/wwwroot"
 arrondir(dessiner(192, 1.2)).save(web / "icone-192.png", optimize=True)
 arrondir(dessiner(512, 1.2)).save(web / "icone-512.png", optimize=True)
 dessiner(512, .95).convert("RGB").save(web / "icone-masque-512.png", optimize=True)

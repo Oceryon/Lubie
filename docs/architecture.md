@@ -2,11 +2,11 @@
 
 | Projet | Rôle |
 |---|---|
-| `src/Thymos.Coeur` | Données, choix des suggestions, bilan, sauvegarde. Aucune dépendance. |
-| `src/Thymos.Ecrans` | Tous les écrans (composants Razor), l'habillage, le script. |
-| `src/Thymos.Web` | L'hôte navigateur (Blazor WebAssembly). Range les données dans IndexedDB. |
-| `src/Thymos.Android` | L'hôte Android (.NET MAUI). Range les données dans SQLite. Hors de `Thymos.slnx`, car il demande les outils d'Android. |
-| `tests/Thymos.Tests` | Essais du cœur. |
+| `src/Lubie.Coeur` | Données, choix des suggestions, bilan, sauvegarde. Aucune dépendance. |
+| `src/Lubie.Ecrans` | Tous les écrans (composants Razor), l'habillage, le script. |
+| `src/Lubie.Web` | L'hôte navigateur (Blazor WebAssembly). Range les données dans IndexedDB. |
+| `src/Lubie.Android` | L'hôte Android (.NET MAUI). Range les données dans SQLite. Hors de `Lubie.slnx`, car il demande les outils d'Android. |
+| `tests/Lubie.Tests` | Essais du cœur. |
 
 Un hôte fournit deux choses : un `IStockage` (où dorment les données) et un `IAppareil` (comment remettre un fichier, comment suivre le thème). Tout le reste est commun.
 
@@ -43,5 +43,9 @@ La clé de signature est dans les secrets du dépôt (`CLE_ANDROID`, `CLE_ANDROI
 - `outils/publier-web.py` : prépare le site.
 - `outils/demonstration.py` : écrit un carnet d'exemple.
 - `outils/captures.mjs` : se sert des écrans, les photographie et vérifie le mode hors ligne.
-- `outils/essai-android.py` : se sert de l'appli sur un Android branché ou simulé, mise à jour depuis la version précédente comprise. Il efface les données de Thymos : pas sur un téléphone où l'on s'en sert.
+- `outils/essai-android.py` : se sert de l'appli sur un Android branché ou simulé, mise à jour depuis la version précédente comprise. Il efface les données de Lubie : pas sur un téléphone où l'on s'en sert.
 - `outils/icones.py` : dessine les icônes web.
+
+## Les restes de l'ancien nom
+
+Jusqu'à la 1.1.0, l'appli s'appelait Thymos. Ce nom reste là où le changer perdrait quelque chose : l'identifiant Android et l'alias de la clé de signature (les mises à jour), `thymos.db` et la base IndexedDB (le carnet), le champ `format` des sauvegardes, le nom interne de `MainActivity` (l'icône posée sur l'écran d'accueil).

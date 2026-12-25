@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- Hors de Lubie.slnx : demande « dotnet workload install maui-android », Java et le SDK d'Android. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Lubie.Mobile</RootNamespace>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <ApplicationTitle>Lubie</ApplicationTitle>
+    <!-- Ne jamais changer cet identifiant : Android y verrait une autre appli, sans les données de la première. -->
+    <!-- L'ancien nom de l'appli. Le changer en ferait une autre appli, sans le carnet. -->
+    <ApplicationId>io.github.oceryon.thymos</ApplicationId>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+    <!-- 1.2.3 devient 10203 : il doit monter à chaque version. -->
+    <ApplicationVersion>$([MSBuild]::Add($([MSBuild]::Add($([MSBuild]::Multiply($(Version.Split('.')[0]), 10000)), $([MSBuild]::Multiply($(Version.Split('.')[1]), 100)))), $(Version.Split('.')[2])))</ApplicationVersion>
+    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <!-- Le seul qui sache retirer une déclaration venue d'une bibliothèque. -->
+    <AndroidManifestMerger>manifestmerger.jar</AndroidManifestMerger>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <MauiIcon Include="Resources\AppIcon\icone.svg" ForegroundFile="Resources\AppIcon\soleil.svg" ForegroundScale="0.75" Color="#262C5C" />
+    <MauiSplashScreen Include="Resources\Splash\soleil.svg" Color="#262C5C" BaseSize="128,128" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
+    <ProjectReference Include="..\Lubie.Ecrans\Lubie.Ecrans.csproj" />
+  </ItemGroup>
+
+</Project>

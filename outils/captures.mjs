@@ -1,4 +1,4 @@
-// Ouvre Thymos dans un Chrome sans fenêtre, reprend le carnet d'exemple, photographie chaque écran,
+// Ouvre Lubie dans un Chrome sans fenêtre, reprend le carnet d'exemple, photographie chaque écran,
 // puis coupe le réseau pour vérifier que l'appli s'ouvre toujours.
 //   node outils/captures.mjs <adresse> <demo.json> <dossier>
 import { spawn } from 'node:child_process';
@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 
 const [adresse, demo, dossier] = process.argv.slice(2);
 mkdirSync(dossier, { recursive: true });
-const profil = mkdtempSync(join(tmpdir(), 'thymos-'));
+const profil = mkdtempSync(join(tmpdir(), 'lubie-'));
 const navigateur = process.env.CHROME ?? [process.env.LOCALAPPDATA, process.env.ProgramFiles, process.env['ProgramFiles(x86)']]
     .flatMap(d => [`${d}/Google/Chrome/Application/chrome.exe`, `${d}/Microsoft/Edge/Application/msedge.exe`]).find(existsSync) ?? 'google-chrome';
 const chrome = spawn(navigateur,

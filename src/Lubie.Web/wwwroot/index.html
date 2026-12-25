@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- La page ne peut joindre que son propre site : rien de ce qu'on y écrit ne part ailleurs. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'self'; object-src 'none'" />
+    <title>Lubie</title>
+    <meta name="description" content="Envies, humeurs et activités : la bonne idée au bon moment, sans compte et sans rien envoyer." />
+    <base href="/" />
+    <link rel="preload" id="webassembly" />
+    <meta name="theme-color" content="#eef2f8" />
+    <link rel="stylesheet" href="_content/Lubie.Ecrans/lubie.css" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="icone-192.png" />
+    <link rel="apple-touch-icon" href="icone-192.png" />
+    <script type="importmap"></script>
+</head>
+
+<body>
+    <div id="app"><div class="attente"><span role="img" aria-label="Lubie s'ouvre"></span><p>Lubie met du temps à s'ouvrir. Si rien ne vient, recharge la page ou mets ton navigateur à jour. Ton carnet n'a pas bougé.</p></div></div>
+    <div id="blazor-error-ui">Quelque chose s'est mal passé. Ce qui était enregistré l'est toujours. <a href="." class="reload">Rouvrir Lubie</a></div>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js" autostart="false"></script>
+    <script src="demarrage.js"></script>
+</body>
+
+</html>
