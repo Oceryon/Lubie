@@ -1,0 +1,31 @@
+@* Un champ écouté à chaque lettre. Il ne se redessine que si l'appli change elle-même son texte (vidé après un ajout) ou son genre
+   (mot de passe montré) : redessiné pendant qu'on tape vite, il pourrait effacer la lettre qui vient d'arriver. *@
+@if (Lignes > 0)
+{
+    <textarea rows="@Lignes" @bind:get="Valeur" @bind:set="Saisir" @bind:event="oninput" @attributes="Reste"></textarea>
+}
+else
+{
+    <input type="@Genre" @bind:get="Valeur" @bind:set="Saisir" @bind:event="oninput" @attributes="Reste" />
+}
+
+@code {
+    [Parameter, EditorRequired] public string Valeur { get; set; } = "";
+    [Parameter] public EventCallback<string> ValeurChanged { get; set; }
+    [Parameter] public string Genre { get; set; } = "text";
+    /// <summary>Zéro : une seule ligne.</summary>
+    [Parameter] public int Lignes { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Reste { get; set; }
+
+    private string? _texte, _genre;
+
+    protected override bool ShouldRender() => Valeur != _texte || Genre != _genre;
+
+    protected override void OnAfterRender(bool premier) => (_texte, _genre) = (Valeur, Genre);
+
+    private Task Saisir(string? texte)
+    {
+        _texte = Valeur = texte ?? "";
+        return ValeurChanged.InvokeAsync(Valeur);
+    }
+}

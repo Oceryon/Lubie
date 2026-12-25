@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 alea = random.Random(7)
 maintenant = datetime.now(timezone.utc).replace(microsecond=0)
+aujourdhui = maintenant.astimezone().date()  # Le jour d'ici : peu après minuit, celui de Greenwich est encore la veille.
 PROFIL = "demo-profil"
 
 
@@ -32,7 +33,7 @@ ENVIES = [
     ("Cuisiner un plat jamais essayé", "Creer", 120, 2, 2, "Maison", None, 4),
     ("Voir les illuminations", "Decouvrir", 60, 1, 2, "Dehors", None, 20),
 ]
-JOURS_LIMITES = {titre: (maintenant + timedelta(days=jours)).date().isoformat() for titre, jours in (("Voir l'expo photo", 6), ("Voir les illuminations", -4))}
+JOURS_LIMITES = {titre: (aujourdhui + timedelta(days=jours)).isoformat() for titre, jours in (("Voir l'expo photo", 6), ("Voir les illuminations", -4))}
 MOTS = ["Mal dormi.", "Bonne nouvelle au téléphone.", "Journée longue, mais le soir était doux.", "Rien de spécial."]
 envies, activites, humeurs = [], [], []
 for i, (titre, genre, minutes, effort, ardeur, lieu, effet, attente) in enumerate(ENVIES):
@@ -64,7 +65,7 @@ for jour in range(45, 0, -1):
                                etat="Faite", finLe=date(fin), humeurAvant=avant, humeurApres=apres))
         humeurs.append(fiche(f"demo-apres-{jour}", fin, le=date(fin), niveau=apres, activiteId=f"demo-activite-{jour}"))
 
-demain = (maintenant + timedelta(days=1)).date().isoformat()
+demain = (aujourdhui + timedelta(days=1)).isoformat()
 activites.append(fiche("demo-prevue", maintenant, envieId="demo-envie-7", titre=ENVIES[7][0], categorie="Creer", etat="Prevue", prevueLe=demain))
 profil = {"id": PROFIL, "nom": "Alix", "creeLe": date(maintenant - timedelta(days=60)), "modifieLe": date(maintenant), "supprimee": False}
 # Une sauvegarde qui se dit vieille de quarante jours, pour que le rappel se montre.

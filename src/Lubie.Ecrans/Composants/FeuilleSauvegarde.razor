@@ -9,7 +9,7 @@
         @if (_protegee)
         {
             <label class="champ">Mot de passe <small>Au moins @MotDePasse.Minimum caractères. Plusieurs mots à la suite valent mieux qu'un mot compliqué.</small>
-                <input type="@(_montre ? "text" : "password")" autocomplete="new-password" autocapitalize="off" spellcheck="false" @bind="_mot" @bind:event="oninput" />
+                <Champ Genre="@(_montre ? "text" : "password")" autocomplete="new-password" autocapitalize="off" spellcheck="false" @bind-Valeur="_mot" />
             </label>
             <label class="case"><input type="checkbox" @bind="_montre" /><span>Montrer le mot de passe</span></label>
             <p>Note-le quelque part : sans lui, personne ne pourra rouvrir ce fichier, pas même Lubie.</p>

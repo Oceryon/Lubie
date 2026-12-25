@@ -20,7 +20,7 @@
 
 @if (tous.Count >= RechercheUtile)
 {
-    <input type="search" class="recherche" placeholder="Chercher dans ton journal" aria-label="Chercher dans ton journal" autocomplete="off" @bind="_recherche" @bind:event="oninput" />
+    <Champ Genre="search" class="recherche" placeholder="Chercher dans ton journal" aria-label="Chercher dans ton journal" autocomplete="off" @bind-Valeur="_recherche" />
 }
 @if (tous.Count > 0 && cherche.Length == 0)
 {

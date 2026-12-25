@@ -90,7 +90,7 @@
 <Feuille @ref="_protegee" Titre="Sauvegarde protégée">
     <form @onsubmit="OuvrirLaProtegee">
         <label class="champ">Son mot de passe
-            <input type="@(_montre ? "text" : "password")" autocomplete="off" autocapitalize="off" spellcheck="false" @bind="_mot" @bind:event="oninput" />
+            <Champ Genre="@(_montre ? "text" : "password")" autocomplete="off" autocapitalize="off" spellcheck="false" @bind-Valeur="_mot" />
         </label>
         <label class="case"><input type="checkbox" @bind="_montre" /><span>Montrer le mot de passe</span></label>
         @if (_refus) { <p role="alert">Ça ne s'ouvre pas : le mot de passe n'est pas le bon, ou le fichier est abîmé.</p> }

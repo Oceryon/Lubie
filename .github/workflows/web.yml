@@ -25,6 +25,11 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: 10.0.x
+      - name: Aucun champ redessiné pendant qu'on tape
+        run: |
+          if grep -rnE '@oninput|bind:event' src/Lubie.Ecrans --include=*.razor | grep -v 'Composants/Champ.razor'; then
+            echo "Passer par le composant Champ."; exit 1
+          fi
       - name: Essayer le cœur
         run: dotnet test tests/Lubie.Tests --nologo
       - name: Publier la version web
