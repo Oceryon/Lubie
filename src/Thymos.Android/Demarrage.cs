@@ -26,7 +26,13 @@ public static class Demarrage
 
 public sealed class Appli : Application
 {
-    protected override Window CreateWindow(IActivationState? activationState) => new(new PagePrincipale()) { Title = "Thymos" };
+    protected override Window CreateWindow(IActivationState? activationState)
+    {
+        var fenetre = new Window(new PagePrincipale()) { Title = "Thymos" };
+        // Rouvert le lendemain, le téléphone montrerait sinon les idées de la veille.
+        fenetre.Resumed += (_, _) => IPlatformApplication.Current?.Services.GetRequiredService<Carnet>().Rafraichir();
+        return fenetre;
+    }
 }
 
 /// <summary>Une seule page, qui montre les mêmes écrans que la version web.</summary>
@@ -35,16 +41,30 @@ public sealed class PagePrincipale : ContentPage
     // Les mêmes couleurs que --fond dans thymos.css : elles entourent la page, derrière les barres du téléphone.
     private static readonly Color Clair = Color.FromArgb("#eef2f8"), Sombre = Color.FromArgb("#0f1328");
 
+    private readonly BlazorWebView _vue;
+
     public PagePrincipale()
     {
         SafeAreaEdges = SafeAreaEdges.All;
         this.SetAppThemeColor(BackgroundColorProperty, Clair, Sombre);
-        var vue = new BlazorWebView { HostPage = "wwwroot/index.html" };
-        vue.SetAppThemeColor(BackgroundColorProperty, Clair, Sombre);
-        vue.RootComponents.Add(new RootComponent { Selector = "#app", ComponentType = typeof(Racine) });
-        Content = vue;
+        _vue = new BlazorWebView { HostPage = "wwwroot/index.html" };
+        _vue.SetAppThemeColor(BackgroundColorProperty, Clair, Sombre);
+        _vue.RootComponents.Add(new RootComponent { Selector = "#app", ComponentType = typeof(Racine) });
+        Content = _vue;
         Application.Current!.RequestedThemeChanged += (_, _) => AccorderLesBarres();
         Loaded += (_, _) => AccorderLesBarres();
+    }
+
+    /// <summary>
+    /// D'ordinaire, retour remonte l'historique de la page, ce qui ferme la feuille. Mais Android ne remonte pas vers une page
+    /// que personne n'a touchée : ouverte par un partage, la feuille laisserait retour quitter l'appli.
+    /// </summary>
+    protected override bool OnBackButtonPressed()
+    {
+        var feuilles = IPlatformApplication.Current!.Services.GetRequiredService<Feuilles>();
+        if (!feuilles.Ouverte || _vue.Handler?.PlatformView is global::Android.Webkit.WebView page && page.CanGoBack()) return base.OnBackButtonPressed();
+        _ = feuilles.FermerLaDerniere();
+        return true;
     }
 
     /// <summary>Des icônes sombres sur fond clair, et l'inverse.</summary>

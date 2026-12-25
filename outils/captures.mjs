@@ -48,6 +48,96 @@ const aller = async page => { await dire('Page.navigate', { url: new URL(page, a
 const photo = async nom => writeFileSync(join(dossier, nom + '.png'), Buffer.from((await dire('Page.captureScreenshot')).data, 'base64'));
 const theme = nom => dire('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: nom }] });
 
+const cliquer = async texte => {
+    await jusqua(`!![...document.querySelectorAll('button, a, .bouton')].find(b => b.innerText.trim() === ${JSON.stringify(texte)})`, `le bouton « ${texte} »`);
+    await evaluer(`[...document.querySelectorAll('button, a, .bouton')].find(b => b.innerText.trim() === ${JSON.stringify(texte)}).click()`);
+    await attendre(400);
+};
+const ecrire = async (champ, valeur) => {
+    await jusqua(`!!document.querySelector(${JSON.stringify(champ)})`, `le champ ${champ}`);
+    await evaluer(`(() => { const c = document.querySelector(${JSON.stringify(champ)}); c.value = ${JSON.stringify(valeur)};
+        c.dispatchEvent(new Event('input', { bubbles: true })); c.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await attendre(300);
+};
+const verifier = async (expression, quoi) => { if (!await evaluer(expression)) throw new Error('Raté : ' + quoi); };
+const sansDebordement = async ou => verifier(`[...document.querySelectorAll('body *')].every(e => e.getBoundingClientRect().right <= 391)`, 'débordement sur ' + ou);
+
+async function essayerLesNouveautes() {
+    await aller('./');
+    await verifier(`document.querySelector('.rappel').innerText.includes('Ta dernière sauvegarde a 5 semaines')`, 'le rappel de sauvegarde');
+    await evaluer(`document.querySelector('.rappel').scrollIntoView({ block: 'end' }); window.scrollBy(0, 100)`);
+    await attendre(300);
+    await photo('rappel');
+    await cliquer('Dans un mois');
+    await verifier(`!document.querySelector('.rappel')`, 'le report du rappel');
+
+    // Commencer deux envies : les deux se voient. Annuler la seconde n'en laisse qu'une.
+    for (let i = 0; i < 2; i++) await cliquer("Je m'y mets");
+    await verifier(`document.querySelectorAll('.encours').length === 2`, 'deux activités en cours');
+    await cliquer('Annuler');
+    await verifier(`document.querySelectorAll('.encours').length === 1`, "l'annulation du départ");
+    await cliquer("C'est fait");
+    await evaluer(`document.querySelectorAll('dialog[open] .ciel input')[4].click()`);
+    await attendre(200);
+    await cliquer('Terminer');
+    await verifier(`document.querySelectorAll('.encours').length === 0`, "la fin de l'activité");
+
+    await aller('envies');
+    await ecrire('input[type=search]', 'EXPO');
+    await verifier(`document.querySelectorAll('.liste li').length === 1`, 'la recherche');
+    await photo('recherche');
+    await ecrire('input[type=search]', 'zzz');
+    await verifier(`document.querySelector('.rien')`, 'la recherche sans résultat');
+
+    await aller('bilan');
+    await evaluer(`[...document.querySelectorAll('.cible')][3].dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
+    await attendre(300);
+    await cliquer('Voir ce jour');
+    await jusqua(`location.pathname.endsWith('/journal') && !!document.getElementById(location.hash.slice(1))`, 'le jour demandé');
+    await attendre(600);
+    await verifier(`(y => y > -50 && y < innerHeight)(document.getElementById(location.hash.slice(1)).getBoundingClientRect().top)`, 'le jour demandé est à l\'écran');
+
+    await aller('journal');
+    await sansDebordement('journal');
+    await photo('journal');
+    await cliquer('Ajouter un moment passé');
+    await evaluer(`document.querySelectorAll('dialog[open] .ciel input')[1].click()`);
+    await ecrire('dialog[open] textarea', 'ajouté après coup');
+    await sansDebordement('la feuille du moment');
+    await photo('moment');
+    await cliquer('Enregistrer');
+    await jusqua(`document.querySelector('.mots')?.innerText === 'ajouté après coup'`, 'le moment ajouté');
+    await evaluer(`document.querySelector('.mots').closest('button').click()`);
+    await attendre(400);
+    await ecrire('dialog[open] textarea', 'corrigé');
+    await cliquer('Enregistrer');
+    await jusqua(`document.querySelector('.mots')?.innerText === 'corrigé'`, 'le moment corrigé');
+    await aller('activites');
+    await evaluer(`document.querySelector('section:last-of-type button.ligne').click()`);
+    await attendre(400);
+    await photo('activite');
+    await cliquer('Supprimer');
+    await cliquer('Annuler');
+
+    await aller('envies#nouvelle');
+    await jusqua(`document.querySelector('dialog[open] h2')?.innerText === 'Nouvelle envie' && !location.hash`, 'le raccourci');
+    // Comme le ferait le système : un formulaire envoyé à l'adresse de partage, que le mode hors ligne intercepte.
+    await dire('Page.setBypassCSP', { enabled: true });
+    await aller('./');
+    await jusqua(`!!navigator.serviceWorker.controller`, 'le mode hors ligne');
+    await evaluer(`(() => { const f = document.createElement('form'); f.method = 'POST'; f.enctype = 'multipart/form-data'; f.action = new URL('partage', document.baseURI);
+        for (const [nom, valeur] of [['sujet', 'Expo Miró & co'], ['texte', 'à voir'], ['lien', 'https://exemple.fr/?a=1&b=2']])
+            f.append(Object.assign(document.createElement('input'), { name: nom, value: valeur }));
+        document.body.append(f); f.submit(); })()`);
+    await jusqua(`document.querySelector('dialog[open] input[type=text]')?.value === 'Expo Miró & co'`, 'le nom partagé');
+    await verifier(`document.querySelector('dialog[open] textarea').value === 'à voir\\nhttps://exemple.fr/?a=1&b=2' && !location.hash`, 'la note partagée');
+    await photo('partage');
+    await cliquer('Enregistrer');
+    await jusqua(`[...document.querySelectorAll('.liste strong')].some(e => e.innerText === 'Expo Miró & co')`, "l'envie partagée");
+    await dire('Page.setBypassCSP', { enabled: false });
+    console.log('Journal, corrections, annulations, recherche, rappel, raccourci et partage marchent.');
+}
+
 let code = 0;
 try {
     for (const domaine of ['Page', 'Runtime', 'Log', 'DOM', 'Network']) await dire(domaine + '.enable');
@@ -74,6 +164,8 @@ try {
     await photo('maintenant-sombre');
     await aller('bilan');
     await photo('bilan-sombre');
+    await theme('light');
+    await essayerLesNouveautes();
     await dire('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
     await attendre(300);
     await photo('grand-ecran');
@@ -88,7 +180,7 @@ try {
     console.log(`Hors ligne, l'appli s'ouvre et montre ${envies} envies.`);
     if (erreurs.length) throw new Error('Erreurs dans la page :\n' + erreurs.join('\n'));
     console.log('Aucune erreur dans la page.');
-} catch (e) { console.error(e.message, erreurs); code = 1; }
+} catch (e) { console.error(e.message, erreurs); await photo('echec').catch(() => { }); code = 1; }
 fil.close();
 chrome.kill();
 await attendre(1000);

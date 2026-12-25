@@ -1,0 +1,57 @@
+@inherits Ecran
+@* Corriger une humeur du journal, ou en ajouter une après coup. *@
+<Feuille @ref="_feuille" Titre="@(_nouvelle ? "Ajouter un moment" : "Modifier ce moment")">
+    <form @onsubmit="Garder">
+        <Ciel Question="Comment ça allait ?" Petit Niveau="_niveau" NiveauChanged="n => _niveau = n" />
+        <div class="quand">
+            <label class="champ">Jour<input type="date" required max="@Iso(Carnet.Aujourdhui)" @bind="_jour" /></label>
+            <label class="champ">Heure<input type="time" required @bind="_heure" /></label>
+        </div>
+        <Choix T="int?" Libelle="Ton énergie" Options="@([.. Listes.Energies, (null, "Je ne sais plus")])" @bind-Valeur="_energie" />
+        <label class="champ">Un mot, si tu veux
+            <textarea rows="3" maxlength="2000" @bind="_note"></textarea>
+        </label>
+        <div class="actions">
+            <button type="submit" class="fort" disabled="@(_niveau is null)">Enregistrer</button>
+            @if (!_nouvelle)
+            {
+                <button type="button" class="danger" @onclick="Jeter">Supprimer</button>
+            }
+        </div>
+    </form>
+</Feuille>
+
+@code {
+    private Feuille _feuille = null!;
+    private Humeur _depart = new();
+    private bool _nouvelle;
+    private int? _niveau, _energie;
+    private DateOnly _jour;
+    private TimeOnly _heure;
+    private string _note = "";
+
+    public void Ouvrir(Humeur? humeur)
+    {
+        _nouvelle = humeur is null;
+        _depart = humeur ?? new Humeur { Le = Carnet.Maintenant };
+        var local = Carnet.HeureLocale(_depart.Le);
+        (_niveau, _energie, _note) = (humeur?.Niveau, humeur?.Energie, _depart.Note);
+        (_jour, _heure) = (DateOnly.FromDateTime(local), new TimeOnly(local.Hour, local.Minute));
+        _feuille.Ouvrir();
+        StateHasChanged();
+    }
+
+    private async Task Garder()
+    {
+        if (_niveau is not { } niveau) return;
+        await Carnet.RangerHumeur(_depart with { Niveau = niveau, Energie = _energie, Note = _note }, _jour, _heure);
+        await _feuille.Fermer();
+        Messages.Dire(_nouvelle ? "Moment ajouté" : "Moment corrigé");
+    }
+
+    private async Task Jeter()
+    {
+        await _feuille.Fermer();
+        await Supprimer(_depart, "Moment supprimé");
+    }
+}

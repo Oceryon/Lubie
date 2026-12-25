@@ -75,6 +75,13 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: apk
+      - name: Prendre la version publiée, pour essayer la mise à jour, et le carnet d'exemple
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --output Precedente.apk
+          mkdir -p publication
+          python3 outils/demonstration.py publication/demo.json
       - name: Donner l'accélération matérielle au simulateur
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -87,7 +94,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: python3 outils/essai-android.py Thymos.apk captures
+          script: python3 outils/essai-android.py Thymos.apk captures Precedente.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
@@ -102,6 +109,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: apk
@@ -109,8 +119,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          { sed -n "/^## ${GITHUB_REF_NAME#v}\$/,/^## /p" NOUVEAUTES.md | grep -v '^## '
+            echo "Pour Android 8 et suivants : télécharge le fichier .apk depuis ton téléphone et ouvre-le. Version web : https://oceryon.github.io/Thymos/"; } > notes.md
           mv Thymos.apk "Thymos-${GITHUB_REF_NAME#v}.apk"
           sha256sum "Thymos-${GITHUB_REF_NAME#v}.apk" > "Thymos-${GITHUB_REF_NAME#v}.apk.sha256"
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Thymos ${GITHUB_REF_NAME#v}" \
-            --notes "Pour Android 8 et suivants : télécharge le fichier .apk depuis ton téléphone et ouvre-le. Version web : https://oceryon.github.io/Thymos/" \
+            --notes-file notes.md \
             Thymos-*.apk Thymos-*.sha256

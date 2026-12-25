@@ -32,13 +32,13 @@
     <h2>Tes données</h2>
     <p>@Appareil.OuSontLesDonnees Thymos n'envoie rien, à personne. Personne d'autre que toi n'en a donc de copie : garde une sauvegarde.</p>
     <div class="actions">
-        <button type="button" class="fort" @onclick="Exporter">Faire une sauvegarde</button>
-        <label class="bouton">Reprendre une sauvegarde<InputFile OnChange="Importer" accept=".json,application/json" /></label>
+        <button type="button" class="fort" @onclick="() => Appareil.Sauvegarder(Carnet)">Faire une sauvegarde</button>
+        <label class="bouton">Reprendre une sauvegarde<InputFile OnChange="Importer" /></label>
     </div>
-    <p class="discret">Le fichier contient tous les profils, en clair. Reprendre une sauvegarde complète le carnet : rien de plus récent n'est écrasé.</p>
+    <p class="discret">Le fichier contient tous les profils, en clair. Reprendre une sauvegarde complète le carnet : rien de plus récent n'est écrasé.@(Carnet.Reglages.DerniereSauvegardeLe is { } d ? $" Dernier fichier : {Mots.Jour(Carnet.JourDe(d), Carnet.Aujourdhui).ToLower(Mots.Francais)}." : "")</p>
     @if (Carnet.LignesIllisibles > 0)
     {
-        <p class="discret">@Carnet.LignesIllisibles donnée(s) viennent d'une autre version et n'ont pas pu être lues. Elles sont conservées.</p>
+        <p class="discret">@(Carnet.LignesIllisibles > 1 ? $"{Carnet.LignesIllisibles} données viennent d'une autre version et n'ont pas pu être lues. Elles sont conservées." : "Une donnée vient d'une autre version et n'a pas pu être lue. Elle est conservée.")</p>
     }
     <button type="button" class="danger" @onclick="() => _effacer.Ouvrir()">Tout effacer</button>
 </section>
@@ -104,15 +104,13 @@
         Messages.Dire("Profil supprimé");
     }
 
-    private Task Exporter() => Appareil.Remettre($"thymos-{Carnet.Aujourdhui:yyyy-MM-dd}.json", Carnet.Exporter());
-
     private async Task Importer(InputFileChangeEventArgs e)
     {
         try
         {
             using var lecteur = new StreamReader(e.File.OpenReadStream(TailleMaximum));
             var r = await Carnet.Importer(await lecteur.ReadToEndAsync());
-            Messages.Dire(r.Ajoutees + r.MisesAJour == 0 ? "Tout y était déjà" : $"Sauvegarde reprise : {r.Ajoutees} ajouts, {r.MisesAJour} mises à jour");
+            Messages.Dire(r.Ajoutees + r.MisesAJour == 0 ? "Tout y était déjà" : $"Sauvegarde reprise : {Mots.Compte(r.Ajoutees, "ajout", "ajouts")}, {Mots.Compte(r.MisesAJour, "mise à jour", "mises à jour")}");
         }
         catch (SauvegardeIllisible erreur) { Messages.Dire(erreur.Message); }
         catch (IOException) { Messages.Dire("Ce fichier n'a pas pu être lu."); }

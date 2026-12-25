@@ -1,11 +1,66 @@
 using Android.App;
+using Android.Content;
 using Android.Content.PM;
+using Android.Graphics.Drawables;
+using Android.OS;
 using Android.Views;
+using Thymos.Ecrans;
 
 namespace Thymos.Mobile;
 
-[Activity(Theme = "@style/Maui.SplashTheme", MainLauncher = true, LaunchMode = LaunchMode.SingleTop,
+// SingleTask : un texte partagé depuis une autre appli arrive dans Thymos déjà ouvert, pas dans une deuxième copie.
+[Activity(Theme = "@style/Maui.SplashTheme", MainLauncher = true, LaunchMode = LaunchMode.SingleTask,
     WindowSoftInputMode = SoftInput.AdjustResize,
     ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode | ConfigChanges.ScreenLayout
         | ConfigChanges.SmallestScreenSize | ConfigChanges.Density | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden)]
-public class MainActivity : MauiAppCompatActivity;
+[IntentFilter([Intent.ActionSend], Categories = [Intent.CategoryDefault], DataMimeType = "text/plain")]
+public class MainActivity : MauiAppCompatActivity
+{
+    private const string Raccourci = "io.github.oceryon.thymos.RACCOURCI";
+    private const string Adresse = "adresse";
+
+    protected override void OnCreate(Bundle? etat)
+    {
+        base.OnCreate(etat);
+        PoserLesRaccourcis();
+        // Rouverte depuis les applis récentes, l'activité reçoit encore son ancien message : il a déjà servi.
+        if (etat is null && Intent is { } message && !message.Flags.HasFlag(ActivityFlags.LaunchedFromHistory)) Recevoir(message);
+    }
+
+    protected override void OnNewIntent(Intent? intent)
+    {
+        base.OnNewIntent(intent);
+        if (intent is not null) Recevoir(intent);
+    }
+
+    private static void Recevoir(Intent message)
+    {
+        var adresse = message.Action switch
+        {
+            Intent.ActionSend => $"envies#recue?sujet={Champ(message, Intent.ExtraSubject)}&texte={Champ(message, Intent.ExtraText)}",
+            // Une autre appli peut envoyer ce message : seules nos deux adresses passent.
+            Raccourci when message.GetStringExtra(Adresse) is "envies#nouvelle" or "journal" => message.GetStringExtra(Adresse),
+            _ => null,
+        };
+        if (adresse is not null) IPlatformApplication.Current?.Services.GetRequiredService<Demandes>().Aller(adresse);
+    }
+
+    private static string Champ(Intent message, string nom)
+    {
+        var texte = message.GetCharSequenceExtra(nom) ?? "";
+        // De quoi remplir un nom et une note ; au-delà, l'écran ralentirait pour rien.
+        return Uri.EscapeDataString(texte.Length > 2000 ? texte[..2000] : texte);
+    }
+
+    /// <summary>Le menu de l'icône, quand on appuie longuement dessus.</summary>
+    private void PoserLesRaccourcis()
+    {
+        if (GetSystemService(ShortcutService) is not ShortcutManager raccourcis) return;
+        ShortcutInfo Un(string id, string nom, string adresse) => new ShortcutInfo.Builder(this, id)
+            .SetShortLabel(nom)
+            .SetIcon(Icon.CreateWithResource(this, ApplicationInfo!.Icon))
+            .SetIntent(new Intent(this, typeof(MainActivity)).SetAction(Raccourci).PutExtra(Adresse, adresse))
+            .Build();
+        raccourcis.SetDynamicShortcuts([Un("nouvelle", "Nouvelle envie", "envies#nouvelle"), Un("journal", "Journal", "journal")]);
+    }
+}

@@ -14,7 +14,11 @@ Un hôte fournit deux choses : un `IStockage` (où dorment les données) et un `
 
 Chaque fiche (profil, envie, activité, humeur) porte un identifiant unique, sa date de modification et une marque de suppression. Une fiche supprimée garde sa marque mais perd son contenu. C'est ce qui permet de fusionner deux carnets sans serveur : fiche par fiche, la modification la plus récente l'emporte, et une suppression n'est pas annulée par une vieille copie.
 
-Le stockage ne connaît que des lignes `(genre, id, json)`. Ajouter un champ ne demande donc pas de migration : un champ absent prend sa valeur par défaut.
+Le stockage ne connaît que des lignes `(genre, id, json)`. Ajouter un champ ne demande donc pas de migration : un champ absent prend sa valeur par défaut, à condition d'être déclaré en `set` et non en `init` (un essai le vérifie).
+
+## Ce qui vient de l'extérieur
+
+Un texte partagé ou un raccourci de l'icône devient une adresse de l'appli : `envies#nouvelle`, `envies#recue?sujet=...&texte=...`, `journal`. Sur Android, `MainActivity` la dépose dans `Demandes`, et le cadre s'y rend quand le carnet est ouvert. Sur le web, c'est le mode hors ligne (`service-worker.published.js`) qui lit le partage. Le texte passe après un dièse : cette partie d'une adresse n'est jamais envoyée au site.
 
 ## La suite : le partage
 
@@ -28,7 +32,7 @@ Les humeurs resteront privées par défaut.
 
 ## Publier une version
 
-1. Monter `<Version>` dans `Directory.Build.props`.
+1. Monter `<Version>` dans `Directory.Build.props` et écrire la section correspondante de `NOUVEAUTES.md`.
 2. Fusionner sur `main` : la version web part en ligne.
 3. Poser l'étiquette `v1.2.3` correspondante : GitHub compile, essaie et publie l'appli Android.
 
@@ -38,6 +42,6 @@ La clé de signature est dans les secrets du dépôt (`CLE_ANDROID`, `CLE_ANDROI
 
 - `outils/publier-web.py` : prépare le site.
 - `outils/demonstration.py` : écrit un carnet d'exemple.
-- `outils/captures.mjs` : photographie les écrans et vérifie le mode hors ligne.
-- `outils/essai-android.py` : se sert de l'appli sur un Android branché ou simulé.
+- `outils/captures.mjs` : se sert des écrans, les photographie et vérifie le mode hors ligne.
+- `outils/essai-android.py` : se sert de l'appli sur un Android branché ou simulé, mise à jour depuis la version précédente comprise. Il efface les données de Thymos : pas sur un téléphone où l'on s'en sert.
 - `outils/icones.py` : dessine les icônes web.

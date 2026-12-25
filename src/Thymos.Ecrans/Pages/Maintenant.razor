@@ -5,17 +5,7 @@
 <PageTitle>Thymos</PageTitle>
 <Tete Titre="Maintenant" />
 
-@if (Carnet.EnCours is { } encours)
-{
-    <section class="encours">
-        <p class="discret">En cours depuis @Carnet.HeureLocale(encours.DebutLe ?? Carnet.Maintenant).ToString("HH:mm")</p>
-        <h2>@encours.Titre</h2>
-        <div class="actions">
-            <button type="button" class="fort" @onclick="() => _ressenti.Ouvrir(encours)">C'est fait</button>
-            <button type="button" @onclick='() => Supprimer(encours, "Activité abandonnée")'>Abandonner</button>
-        </div>
-    </section>
-}
+<EnCours />
 
 <Ciel Question="Comment ça va ?" Niveau="Humeur?.Niveau" NiveauChanged="NoterNiveau" />
 
@@ -99,6 +89,7 @@
                     <li class="suggestion" @key="s.Envie.Id">
                         <h3>@s.Envie.Titre</h3>
                         <p class="discret">@Listes.Resume(s.Envie)</p>
+                        @if (s.Envie.Note.Length > 0) { <p class="note"><TexteLie Texte="@s.Envie.Note" /></p> }
                         @if (s.Raisons.Count > 0)
                         {
                             <p class="raisons">@Mots.Majuscule(string.Join(", ", s.Raisons))</p>
@@ -119,13 +110,13 @@
     }
 </section>
 
-<FeuilleRessenti @ref="_ressenti" />
+<RappelSauvegarde />
+
 <FeuilleJour @ref="_jour" />
 <FeuilleIdees @ref="_idees" />
 <FeuilleEnvie @ref="_fiche" />
 
 @code {
-    private FeuilleRessenti _ressenti = null!;
     private FeuilleJour _jour = null!;
     private FeuilleIdees _idees = null!;
     private FeuilleEnvie _fiche = null!;
@@ -172,14 +163,14 @@
 
     private async Task Commencer(Envie envie)
     {
-        await Carnet.Commencer(envie);
-        Messages.Dire("Bon moment à toi");
+        var activite = await Carnet.Commencer(envie);
+        Messages.Dire("Bon moment à toi", "Annuler", () => Carnet.Supprimer(activite));
     }
 
     private async Task Demarrer(Activite activite)
     {
-        await Carnet.Demarrer(activite);
-        Messages.Dire("Bon moment à toi");
+        var annuler = await Carnet.Demarrer(activite);
+        Messages.Dire("Bon moment à toi", "Annuler", annuler);
     }
 
     private async Task Reporter(Envie envie)

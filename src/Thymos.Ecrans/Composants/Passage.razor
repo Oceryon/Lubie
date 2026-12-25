@@ -1,0 +1,12 @@
+@* L'humeur avant et après une activité. *@
+@if (Activite.HumeurApres is { } apres)
+{
+    <span class="passage">
+        @if (Activite.HumeurAvant is { } avant) { <Astre Niveau="avant" /><span aria-hidden="true">›</span> }
+        <Astre Niveau="apres" />
+    </span>
+}
+
+@code {
+    [Parameter, EditorRequired] public Activite Activite { get; set; } = null!;
+}

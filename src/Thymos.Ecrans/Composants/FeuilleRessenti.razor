@@ -25,12 +25,8 @@
     private async Task Finir()
     {
         if (_activite is null) return;
-        await Carnet.Terminer(_activite, _niveau, _note);
+        var annuler = await Carnet.Terminer(_activite, _niveau, _note);
         await _feuille.Fermer();
-        Messages.Dire((_niveau - _activite.HumeurAvant) switch
-        {
-            > 0 => "Noté. Ton humeur est montée.",
-            _ => "Noté.",
-        });
+        Messages.Dire(_niveau > _activite.HumeurAvant ? "Noté. Ton humeur est montée." : "Noté.", "Annuler", annuler);
     }
 }

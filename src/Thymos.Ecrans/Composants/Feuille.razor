@@ -1,5 +1,6 @@
 @implements IAsyncDisposable
 @inject Script Script
+@inject Feuilles Feuilles
 @* Une feuille qui monte du bas. Son contenu n'existe que lorsqu'elle est ouverte. *@
 <dialog class="feuille" @ref="_dialogue" aria-labelledby="@_id">
     @if (_ouverte)
@@ -26,12 +27,14 @@
     public void Ouvrir()
     {
         _ouverte = _aMontrer = true;
+        Feuilles.Poser(Demandee);
         StateHasChanged();
     }
 
     public async Task Fermer()
     {
         if (!_ouverte) return;
+        Feuilles.Retirer(Demandee);
         await Script.Appeler("fermer", _dialogue);
         _ouverte = false;
         StateHasChanged();
@@ -51,12 +54,14 @@
     /// <summary>Le bouton retour l'a déjà fermée à l'écran.</summary>
     [JSInvokable] public void Fermee()
     {
+        Feuilles.Retirer(Demandee);
         _ouverte = false;
         StateHasChanged();
     }
 
     public ValueTask DisposeAsync()
     {
+        Feuilles.Retirer(Demandee);
         _moi?.Dispose();
         return ValueTask.CompletedTask;
     }

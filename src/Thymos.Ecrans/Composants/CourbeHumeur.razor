@@ -2,7 +2,7 @@
 <figure class="courbe">
     <div class="courbe-cadre">
         <div class="courbe-echelle" aria-hidden="true"><Astre Niveau="5" /><Astre Niveau="3" /><Astre Niveau="1" /></div>
-        <svg viewBox="0 0 @N(Largeur) @N(Hauteur)" role="img" aria-label="Humeur jour par jour, détail dans le tableau" @onpointerleave="() => _vise = null">
+        <svg viewBox="0 0 @N(Largeur) @N(Hauteur)" role="img" aria-label="Humeur jour par jour, détail dans le tableau">
             @for (var n = 1; n <= 5; n++)
             {
                 <line class="grille" x1="0" x2="@N(Largeur)" y1="@N(Y(n))" y2="@N(Y(n))" />
@@ -29,6 +29,7 @@
         @if (_vise is { } v && v < Jours.Count && Jours[v] is { Moyenne: { } niveau } jour)
         {
             <span><strong>@Mots.Jour(jour.Jour, Aujourdhui)</strong> : @niveau.ToString("0.#", Mots.Francais) sur 5, @jour.Releves @(jour.Releves > 1 ? "relevés" : "relevé")</span>
+            <a href="journal#@Pages.Journal.Ancre(jour.Jour)">Voir ce jour</a>
         }
         else
         {

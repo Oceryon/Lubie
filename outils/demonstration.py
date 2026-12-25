@@ -31,10 +31,12 @@ ENVIES = [
     ("Lire le roman offert à Noël", "SeReposer", 30, 1, 2, "PeuImporte", None, 25),
     ("Cuisiner un plat jamais essayé", "Creer", 120, 2, 2, "Maison", None, 4),
 ]
+MOTS = ["Mal dormi.", "Bonne nouvelle au téléphone.", "Journée longue, mais le soir était doux.", "Rien de spécial."]
 envies, activites, humeurs = [], [], []
 for i, (titre, genre, minutes, effort, ardeur, lieu, effet, attente) in enumerate(ENVIES):
     envies.append(fiche(f"demo-envie-{i}", maintenant - timedelta(days=attente), titre=titre, categorie=genre,
-                        minutes=minutes, effort=effort, ardeur=ardeur, lieu=lieu))
+                        minutes=minutes, effort=effort, ardeur=ardeur, lieu=lieu,
+                        note="Jusqu'au 31, horaires sur https://exemple.fr/expo." if titre == "Voir l'expo photo" else ""))
 
 niveau = 3.0
 for jour in range(45, 0, -1):
@@ -43,7 +45,8 @@ for jour in range(45, 0, -1):
     quand = maintenant - timedelta(days=jour, hours=alea.uniform(0, 3))
     niveau = min(4.6, max(1.6, niveau + alea.gauss(.04, .7)))
     avant = round(niveau)
-    humeurs.append(fiche(f"demo-humeur-{jour}", quand, le=date(quand), niveau=avant, energie=alea.randint(1, 3)))
+    humeurs.append(fiche(f"demo-humeur-{jour}", quand, le=date(quand), niveau=avant, energie=alea.randint(1, 3),
+                          note=alea.choice(MOTS) if alea.random() < .3 else ""))
     if alea.random() < .5:
         i = alea.randrange(4)
         apres = min(5, max(1, round(avant + ENVIES[i][6] + alea.gauss(0, .4))))
@@ -55,6 +58,7 @@ for jour in range(45, 0, -1):
 demain = (maintenant + timedelta(days=1)).date().isoformat()
 activites.append(fiche("demo-prevue", maintenant, envieId="demo-envie-7", titre=ENVIES[7][0], categorie="Creer", etat="Prevue", prevueLe=demain))
 profil = {"id": PROFIL, "nom": "Alix", "creeLe": date(maintenant - timedelta(days=60)), "modifieLe": date(maintenant), "supprimee": False}
+# Une sauvegarde qui se dit vieille de quarante jours, pour que le rappel se montre.
 with open(sys.argv[1], "w", encoding="utf-8") as sortie:
-    json.dump({"format": "thymos", "version": 1, "exporteLe": date(maintenant), "profils": [profil],
+    json.dump({"format": "thymos", "version": 1, "exporteLe": date(maintenant - timedelta(days=40)), "profils": [profil],
                "envies": envies, "activites": activites, "humeurs": humeurs}, sortie, ensure_ascii=False, indent=1)
