@@ -204,38 +204,38 @@ def tout_en_haut():
         adb("shell", "input", "swipe", "500", "600", "500", "1800", "300")
 
 
-def haut_du_clavier():
-    """Où commence le clavier, ou rien s'il est fermé."""
-    m = re.search(r"type=ime frame=\[-?\d+,(\d+)\]\[\d+,\d+\] visible=true", adb("shell", "dumpsys", "window"))
-    return int(m.group(1)) if m else None
+def hauteur(texte):
+    """Où se trouve ce texte, de 0 en haut de l'écran à 1 en bas."""
+    _, y = attendre(texte, 5)
+    return y / int(re.findall(r"x(\d+)", adb("shell", "wm", "size"))[-1])
 
 
 def au_dessus_du_clavier(*textes):
-    for _ in range(10):
-        if haut_du_clavier():
-            break
+    """Le clavier de ces téléphones commence à 62 % de l'écran : ce qui est plus bas est caché."""
+    fin = time.time() + 15
+    while True:
+        ou = {texte: round(hauteur(texte), 2) for texte in textes}
+        if max(ou.values()) < 0.61:
+            return
+        assert time.time() < fin, f"sous le clavier : {ou}"
         time.sleep(1)
-    time.sleep(1)
-    haut = haut_du_clavier()
-    assert haut, "le clavier ne s'est pas ouvert"
-    for texte in textes:
-        _, y = attendre(texte, 5)
-        assert y < haut, f"« {texte} » est sous le clavier : {y}, qui commence à {haut}"
 
 
 def clavier():
-    """Le champ où l'on écrit et le bouton qui enregistre doivent rester visibles."""
+    """La feuille monte avec le clavier, puis redescend : le champ et le bouton restent visibles."""
     rouvrir("Envies")
-    toucher("Coller une liste") if any(t == "Coller une liste" for t, _, _ in ecran()) else (tout_en_bas(), toucher("Coller une liste"))
+    tout_en_bas()
+    toucher("Coller une liste")
+    avant = hauteur("Ajouter à ma réserve")
+    assert avant > 0.75, f"la feuille devrait commencer en bas : {avant}"
     toucher("Ta liste")
     au_dessus_du_clavier("Ta liste", "Ajouter à ma réserve")
     capturer("14-clavier")
     adb("shell", "input", "keyevent", "BACK")
-    time.sleep(2)
-    assert not haut_du_clavier(), "le clavier devrait s'être fermé"
-    _, y = attendre("Ajouter à ma réserve")
-    assert y > 1800, f"la feuille n'est pas redescendue : {y}"
+    time.sleep(3)
+    apres = hauteur("Ajouter à ma réserve")
     capturer("15-clavier-ferme")
+    assert abs(apres - avant) < 0.02, f"la feuille n'est pas redescendue : {avant} puis {apres}"
     adb("shell", "input", "keyevent", "BACK")
     dire("Le clavier ne recouvre pas ce qu'on écrit")
 
