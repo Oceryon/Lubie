@@ -24,7 +24,7 @@
 
     public void Ouvrir(Activite activite)
     {
-        (_activite, _niveau, _note, _fin, _apresCoup) = (activite, null, "", Carnet.FinProbable(activite), true);
+        (_activite, _niveau, _note, _fin, _apresCoup) = (activite, null, activite.Note, Carnet.FinProbable(activite), true);
         _feuille.Ouvrir();
         StateHasChanged();
     }

@@ -16,12 +16,6 @@ public interface IAppareil
     void Oublier() { }
     /// <summary>Accorde ce qui entoure la page, barres du téléphone comprises.</summary>
     void SuivreLeTheme(Theme theme) { }
-
-    async Task Sauvegarder(Carnet carnet)
-    {
-        await Remettre($"lubie-{carnet.Aujourdhui:yyyy-MM-dd}.json", carnet.Exporter(), "application/json", "Sauvegarde de Lubie");
-        await carnet.NoterLaSauvegarde();
-    }
 }
 
 /// <summary>
@@ -112,6 +106,8 @@ public sealed class Moment
     public Compagnie Compagnie { get; set; }
     public bool Gratuit { get; set; }
     public HashSet<string> DejaVues { get; } = [];
+    /// <summary>Le jour où la personne n'a pas voulu qu'on lui rappelle un bon moment.</summary>
+    public DateOnly? SansBonMoment { get; set; }
 }
 
 /// <summary>Le pont vers lubie.js.</summary>
@@ -121,6 +117,8 @@ public sealed class Script(IJSRuntime js) : IAsyncDisposable
     private Task<IJSObjectReference> Module => _module ??= js.InvokeAsync<IJSObjectReference>("import", "./_content/Lubie.Ecrans/lubie.js").AsTask();
 
     public async Task Appeler(string fonction, params object?[] arguments) => await (await Module).InvokeVoidAsync(fonction, arguments);
+
+    public async Task<T> Demander<T>(string fonction, params object?[] arguments) => await (await Module).InvokeAsync<T>(fonction, arguments);
 
     public async ValueTask DisposeAsync()
     {

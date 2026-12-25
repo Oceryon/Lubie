@@ -147,10 +147,10 @@ def reprise():
     lancer()
     attendre("Comment ça va ?", 60)
     toucher("Réglages")
-    adb("shell", "input", "swipe", "500", "1500", "500", "700", "400")
+    tout_en_bas()
     toucher("Reprendre une sauvegarde")
     choisir_le_fichier("lubie-demo.json")
-    adb("shell", "input", "swipe", "500", "700", "500", "1500", "400")
+    tout_en_haut()
     attendre("Alix")
     capturer("8-reprise")
     toucher("Envies")
@@ -194,10 +194,105 @@ def limite_et_liste():
     dire("La date limite se voit, la liste s'ouvre et se referme")
 
 
+def tout_en_bas():
+    for _ in range(3):
+        adb("shell", "input", "swipe", "500", "1700", "500", "500", "300")
+
+
+def tout_en_haut():
+    for _ in range(3):
+        adb("shell", "input", "swipe", "500", "600", "500", "1800", "300")
+
+
+def hauteur(texte):
+    """Où se trouve ce texte, de 0 en haut de l'écran à 1 en bas."""
+    _, y = attendre(texte, 5)
+    return y / int(re.findall(r"x(\d+)", adb("shell", "wm", "size"))[-1])
+
+
+def au_dessus_du_clavier(*textes):
+    """Le clavier de ces téléphones commence à 62 % de l'écran : ce qui est plus bas est caché."""
+    fin = time.time() + 15
+    while True:
+        ou = {texte: round(hauteur(texte), 2) for texte in textes}
+        if max(ou.values()) < 0.61:
+            return
+        assert time.time() < fin, f"sous le clavier : {ou}"
+        time.sleep(1)
+
+
+def clavier():
+    """La feuille monte avec le clavier, puis redescend : le champ et le bouton restent visibles."""
+    rouvrir("Envies")
+    tout_en_bas()
+    toucher("Coller une liste")
+    avant = hauteur("Ajouter à ma réserve")
+    assert avant > 0.75, f"la feuille devrait commencer en bas : {avant}"
+    toucher("Ta liste")
+    au_dessus_du_clavier("Ta liste", "Ajouter à ma réserve")
+    capturer("14-clavier")
+    adb("shell", "input", "keyevent", "BACK")
+    time.sleep(3)
+    apres = hauteur("Ajouter à ma réserve")
+    capturer("15-clavier-ferme")
+    assert abs(apres - avant) < 0.02, f"la feuille n'est pas redescendue : {avant} puis {apres}"
+    adb("shell", "input", "keyevent", "BACK")
+    dire("Le clavier ne recouvre pas ce qu'on écrit")
+
+
+def ecrire(champ, texte):
+    """Dans le champ qui porte cette étiquette, puis Entrée, qui envoie le formulaire même si le clavier cache le bouton."""
+    toucher(champ)
+    adb("shell", "input", "text", texte)
+    time.sleep(1)
+
+
+def sauvegarde_protegee():
+    """Le chiffrement vient du moteur web du téléphone : c'est ici qu'on sait s'il marche."""
+    rouvrir("Réglages")
+    tout_en_bas()
+    toucher("Faire une sauvegarde")
+    toucher("Protéger par un mot de passe")
+    ecrire("Mot de passe", "essai-de-phrase")
+    au_dessus_du_clavier("Mot de passe")
+    capturer("12-protegee")
+    adb("shell", "input", "keyevent", "ENTER")
+    ailleurs()
+    adb("shell", "input", "keyevent", "BACK")
+    fichier = next(f for f in fichiers_en_cache() if f.endswith("-protegee.json"))
+    contenu = adb("shell", "cat", fichier)
+    assert '"lubie-protegee"' in contenu and "Alix" not in contenu, "le fichier protégé se lit"
+    adb("shell", "cp", fichier, "/sdcard/Download/lubie-fermee.json")
+    adb("shell", "content", "call", "--method", "scan_volume", "--uri", "content://media", "--arg", "external_primary")
+    dire("La sauvegarde protégée ne se lit pas")
+
+
+def reprise_protegee():
+    """Après « Tout effacer » : le carnet ne peut venir que du fichier protégé."""
+    rouvrir("Réglages")
+    absent("Alix")
+    tout_en_bas()
+    toucher("Reprendre une sauvegarde")
+    choisir_le_fichier("lubie-fermee.json")
+    ecrire("Son mot de passe", "faux-mot")
+    adb("shell", "input", "keyevent", "ENTER")
+    attendre("Ça ne s'ouvre pas")
+    toucher("Son mot de passe")
+    adb("shell", "input", "keyevent", "MOVE_END")
+    for _ in range(12):
+        adb("shell", "input", "keyevent", "DEL")
+    adb("shell", "input", "text", "essai-de-phrase")
+    adb("shell", "input", "keyevent", "ENTER")
+    time.sleep(4)
+    tout_en_haut()
+    attendre("Alix")
+    capturer("13-reprise-protegee")
+    dire("La sauvegarde protégée se rouvre avec son mot de passe, et pas avec un autre")
+
+
 def tout_effacer():
     rouvrir("Réglages")
-    for _ in range(2):
-        adb("shell", "input", "swipe", "500", "1700", "500", "500", "300")
+    tout_en_bas()
     toucher("Tout effacer")
     attendre("Garder mes données")
     x, y = [(x, y) for t, x, y in ecran() if t == "Tout effacer"][-1]
@@ -301,8 +396,9 @@ try:
 
     toucher("Réglages")
     capturer("5-reglages")
-    adb("shell", "input", "swipe", "500", "1500", "500", "700", "400")
+    tout_en_bas()
     toucher("Faire une sauvegarde")
+    toucher("Créer le fichier")
     ailleurs()
     capturer("6-partage")
     dire("La sauvegarde se partage")
@@ -311,7 +407,7 @@ try:
 
     # L'échec de l'un n'empêche pas de voir les suivants.
     rates = []
-    for essai in (partage_recu, raccourcis_de_l_icone, reprise, journal_emporte, limite_et_liste, tout_effacer):
+    for essai in (partage_recu, raccourcis_de_l_icone, reprise, journal_emporte, limite_et_liste, clavier, sauvegarde_protegee, tout_effacer, reprise_protegee):
         try:
             essai()
         except Exception as e:

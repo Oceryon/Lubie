@@ -7,14 +7,34 @@
 <PageTitle>Journal - Lubie</PageTitle>
 <header class="tete"><a class="rond" href="bilan" aria-label="Retour au bilan"><Icone Nom="retour" /></a><h1>Journal</h1></header>
 
-@{ var jours = Carnet.Journal; }
+@{
+    var tous = Carnet.Journal;
+    var cherche = tous.Count >= RechercheUtile ? _recherche.Trim() : "";
+    var jours = cherche.Length == 0 ? tous : Coeur.Journal.Chercher(tous, cherche);
+}
 
 <div class="actions">
     <button type="button" @onclick="() => _humeur.Ouvrir(null)">Ajouter un moment passé</button>
-    @if (jours.Count > 0) { <button type="button" @onclick="() => _emporter.Ouvrir()">Emporter</button> }
+    @if (tous.Count > 0) { <button type="button" @onclick="() => _emporter.Ouvrir()">Emporter</button> }
 </div>
 
-@if (jours.Count == 0)
+@if (tous.Count >= RechercheUtile)
+{
+    <input type="search" class="recherche" placeholder="Chercher dans ton journal" aria-label="Chercher dans ton journal" autocomplete="off" @bind="_recherche" @bind:event="oninput" />
+}
+@if (tous.Count > 0 && cherche.Length == 0)
+{
+    <details class="filtres">
+        <summary>Calendrier</summary>
+        <Calendrier Jours="tous" Aujourdhui="Carnet.Aujourdhui" Choisi="AllerAuJour" />
+    </details>
+}
+@if (cherche.Length > 0 && jours.Count == 0)
+{
+    <p class="discret rien">Rien dans ton journal n'en parle.</p>
+}
+
+@if (tous.Count == 0)
 {
     <div class="vide"><p>Tes humeurs et tes activités se retrouvent ici, jour par jour, avec les mots que tu leur as laissés.</p></div>
 }
@@ -71,6 +91,10 @@
     private int _periode = 30;
     private bool _avecLesNotes = true;
     private int _combien = 30;
+    /// <summary>En dessous, faire défiler suffit.</summary>
+    private const int RechercheUtile = 10;
+    private string _recherche = "";
+    private DateOnly? _aMontrer;
     /// <summary>Le jour demandé depuis la courbe est toujours affiché, même ancien.</summary>
     private DateOnly _jusqua = DateOnly.MaxValue;
 
@@ -84,7 +108,16 @@
 
     protected override async Task OnAfterRenderAsync(bool premier)
     {
-        if (premier && _jusqua != DateOnly.MaxValue) await Script.Appeler("montrer", Ancre(_jusqua));
+        if (premier && _jusqua != DateOnly.MaxValue) _aMontrer = _jusqua;
+        if (_aMontrer is not { } jour) return;
+        _aMontrer = null;
+        await Script.Appeler("montrer", Ancre(jour));
+    }
+
+    private void AllerAuJour(DateOnly jour)
+    {
+        if (jour < _jusqua) _jusqua = jour;
+        _aMontrer = jour;
     }
 
     private async Task Emporter()

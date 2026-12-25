@@ -31,6 +31,25 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
     private readonly Dictionary<string, Humeur> _humeurs = [];
     private readonly SemaphoreSlim _ecriture = new(1, 1);
     private Task? _ouverture;
+    /// <summary>
+    /// Ce que les écrans relisent sans cesse, préparé une fois par changement : avec trois ans de carnet, trier à chaque
+    /// lecture se sentait sous le doigt. Remplacé d'un bloc, jamais vidé, pour qu'une lecture en cours garde un ensemble cohérent.
+    /// </summary>
+    private Vues _vues = new();
+
+    private sealed class Vues
+    {
+        public IReadOnlyList<Envie>? Envies;
+        public IReadOnlyList<Activite>? Activites;
+        public IReadOnlyList<Humeur>? Humeurs;
+        public IReadOnlyList<JourDeJournal>? Journal;
+    }
+
+    private void Prevenir()
+    {
+        _vues = new Vues();
+        Change?.Invoke();
+    }
 
     public event Action? Change;
 
@@ -45,11 +64,11 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
 
     public IReadOnlyList<Profil> Profils => [.. _profils.Values.Where(p => !p.Supprimee).OrderBy(p => p.CreeLe).ThenBy(p => p.Id, StringComparer.Ordinal)];
     public Profil ProfilActif => _profils[Reglages.ProfilActif];
-    public IReadOnlyList<Envie> Envies => [.. Siennes(_envies).OrderByDescending(e => e.CreeLe)];
-    public IReadOnlyList<Activite> Activites => [.. Siennes(_activites)];
-    public IReadOnlyList<Humeur> Humeurs => [.. Siennes(_humeurs).OrderBy(h => h.Le)];
+    public IReadOnlyList<Envie> Envies => _vues.Envies ??= [.. Siennes(_envies).OrderByDescending(e => e.CreeLe)];
+    public IReadOnlyList<Activite> Activites => _vues.Activites ??= [.. Siennes(_activites)];
+    public IReadOnlyList<Humeur> Humeurs => _vues.Humeurs ??= [.. Siennes(_humeurs).OrderBy(h => h.Le)];
     public IReadOnlyList<Activite> EnCours => [.. Activites.Where(a => a.Etat == Etat.EnCours).OrderByDescending(a => a.DebutLe)];
-    public IReadOnlyList<JourDeJournal> Journal => Coeur.Journal.De(Humeurs, Activites, JourDe);
+    public IReadOnlyList<JourDeJournal> Journal => _vues.Journal ??= Coeur.Journal.De(Humeurs, Activites, JourDe);
     public Humeur? HumeurRecente => Humeurs.LastOrDefault() is { } h && Maintenant - h.Le < FraicheurDHumeur ? h : null;
 
     public Envie? Envie(string? id) => id is not null && _envies.TryGetValue(id, out var e) && !e.Supprimee ? e : null;
@@ -100,7 +119,7 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
     }
 
     /// <summary>Redessine les écrans : au retour dans l'appli, l'heure et le jour ont changé, pas les données.</summary>
-    public void Rafraichir() => Change?.Invoke();
+    public void Rafraichir() => Prevenir();
 
     // --- Humeurs
 
@@ -234,6 +253,14 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
         return () => Enregistrer([activite with { ModifieLe = Maintenant }]);
     }
 
+    /// <summary>Corrige une activité prévue : son nom, son genre, son jour, un mot pour s'en souvenir.</summary>
+    public Task Modifier(Activite activite)
+    {
+        activite = Assainir(activite with { ModifieLe = Maintenant });
+        if (activite.Titre.Length == 0) throw new ArgumentException("Une activité a besoin d'un nom.", nameof(activite));
+        return Enregistrer([activite]);
+    }
+
     public Task Deplacer(Activite activite, DateOnly jour) => Enregistrer([activite with { PrevueLe = jour, ModifieLe = Maintenant }]);
 
     /// <summary>
@@ -364,6 +391,8 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
         await Enregistrer([Effacer(profil), .. siennes.Where(f => f.ProfilId == profil.Id && !f.Supprimee).Select(Effacer)]);
     }
 
+    public Task MontrerLesBonsMoments(bool oui) => Regler(Reglages with { BonsMoments = oui });
+
     public Task ChangerDeTheme(Theme theme) => Regler(Reglages with { Theme = theme });
 
     /// <summary>Efface tout, sans trace, et repart d'un carnet neuf.</summary>
@@ -379,7 +408,7 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
         LignesIllisibles = 0;
         _profils[premier.Id] = premier;
         Reglages = reglages;
-        Change?.Invoke();
+        Prevenir();
     }
 
     // --- Suggestions et bilan
@@ -387,6 +416,11 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
     /// <summary>Le jour et le moment de la journée se lisent à l'heure de la personne, pas en temps universel.</summary>
     public Propositions Proposer(Contexte contexte) =>
         Moteur.Proposer(Envies, Activites, contexte with { Maintenant = TimeZoneInfo.ConvertTime(contexte.Maintenant, horloge.LocalTimeZone) });
+
+    /// <summary>De quoi se souvenir quand ça ne va pas, si on le veut.</summary>
+    public Entree? BonMoment(int rang = 0) => Reglages.BonsMoments ? Coeur.Journal.BonMoment(Journal, HeureDIci, rang) : null;
+
+    private DateTimeOffset HeureDIci => TimeZoneInfo.ConvertTime(Maintenant, horloge.LocalTimeZone);
 
     public Bilan FaireLeBilan(int jours) => Bilan.De(Humeurs, Activites, Envies, Maintenant, horloge.LocalTimeZone, jours);
 
@@ -428,6 +462,18 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
         Activites = [.. _activites.Values],
         Humeurs = [.. _humeurs.Values],
     }, JsonLisible.Default.Sauvegarde);
+
+    /// <summary>Vrai pour une sauvegarde protégée par un mot de passe, qu'il faut d'abord ouvrir.</summary>
+    public static bool EstProtegee(string json)
+    {
+        try
+        {
+            using var lue = JsonDocument.Parse(json);
+            return lue.RootElement.ValueKind == JsonValueKind.Object
+                && lue.RootElement.TryGetProperty("format", out var f) && f.ValueKind == JsonValueKind.String && f.GetString() == Sauvegarde.FormatProtege;
+        }
+        catch (JsonException) { return false; }
+    }
 
     /// <summary>Fusionne une sauvegarde : fiche par fiche, la modification la plus récente l'emporte.</summary>
     public async Task<ResultatImport> Importer(string json)
@@ -496,14 +542,14 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
             }
         }
         finally { _ecriture.Release(); }
-        Change?.Invoke();
+        Prevenir();
     }
 
     private async Task Regler(Reglages reglages)
     {
         await stockage.Ecrire([Ranger(reglages)]);
         Reglages = reglages;
-        Change?.Invoke();
+        Prevenir();
     }
 
     private static Ligne Ranger(Reglages r) => new("reglages", "local", JsonSerializer.Serialize(r, Json.Default.Reglages));
@@ -533,6 +579,7 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
     {
         Titre = Couper(e.Titre, TitreMaximum), Note = Couper(e.Note, NoteMaximum),
         Minutes = Math.Clamp(e.Minutes, 5, 1440), Effort = Math.Clamp(e.Effort, 1, 3), Ardeur = Math.Clamp(e.Ardeur, 1, 3), Reports = Math.Max(0, e.Reports),
+        Rythme = e.Rythme is { } r ? Math.Clamp(r, 1, 365) : null,
     };
 
     private static Activite Assainir(Activite a) => a with

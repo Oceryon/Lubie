@@ -4,6 +4,7 @@ using Android.Content.PM;
 using Android.Graphics.Drawables;
 using Android.OS;
 using Android.Views;
+using AndroidX.Core.View;
 using Lubie.Ecrans;
 
 namespace Lubie.Mobile;
@@ -24,8 +25,36 @@ public class MainActivity : MauiAppCompatActivity
     {
         base.OnCreate(etat);
         PoserLesRaccourcis();
+        SuivreLeClavier();
         // Rouverte depuis les applis récentes, l'activité reçoit encore son ancien message : il a déjà servi.
         if (etat is null && Intent is { } message && !message.Flags.HasFlag(ActivityFlags.LaunchedFromHistory)) Recevoir(message);
+    }
+
+    /// <summary>
+    /// L'appli occupe tout l'écran, et Android n'y fait pas de place au clavier : il recouvrirait le champ où l'on écrit.
+    /// Un témoin invisible, à part des vues que gère MAUI, apprend quand il s'ouvre et de combien.
+    /// </summary>
+    private void SuivreLeClavier()
+    {
+        if (Window?.DecorView is not ViewGroup fenetre) return;
+        var temoin = new global::Android.Views.View(this);
+        fenetre.AddView(temoin, 0, new ViewGroup.LayoutParams(0, 0));
+        ViewCompat.SetOnApplyWindowInsetsListener(temoin, new Clavier());
+    }
+
+    private sealed class Clavier : Java.Lang.Object, IOnApplyWindowInsetsListener
+    {
+        public WindowInsetsCompat? OnApplyWindowInsets(global::Android.Views.View? temoin, WindowInsetsCompat? place)
+        {
+            if (temoin is not null && (ViewCompat.GetRootWindowInsets(temoin) ?? place) is { } tout)
+            {
+                int Bas(int genre) => tout.GetInsets(genre)?.Bottom ?? 0;
+                // La page s'arrête déjà au-dessus de la barre de navigation, que le clavier recouvre.
+                var hauteur = Math.Max(0, Bas(WindowInsetsCompat.Type.Ime()) - Bas(WindowInsetsCompat.Type.SystemBars()));
+                PagePrincipale.Degager(hauteur / (temoin.Resources?.DisplayMetrics?.Density ?? 1));
+            }
+            return place;
+        }
     }
 
     protected override void OnNewIntent(Intent? intent)

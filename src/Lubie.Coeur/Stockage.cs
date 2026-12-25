@@ -22,6 +22,8 @@ public sealed record Sauvegarde
     /// <summary>L'ancien nom de l'appli, gardé pour que les sauvegardes déjà faites se relisent.</summary>
     public const string FormatAttendu = "thymos";
     public const int VersionConnue = 1;
+    /// <summary>Le même fichier, chiffré par lubie.js : son contenu ne se lit qu'avec le mot de passe.</summary>
+    public const string FormatProtege = "lubie-protegee";
 
     public string Format { get; set; } = "";
     public int Version { get; set; }

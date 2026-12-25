@@ -106,6 +106,13 @@ public static class Moteur
         if (faite && jours < 2) Compter(-2);
         else if (faite && jours < 7) Compter(-0.7);
 
+        // Le rythme voulu : son tour revient, ou elle peut attendre. Rien ne compte les fois manquées.
+        if (envie.Rythme is { } rythme && faite)
+        {
+            if (jours >= rythme) Compter(Math.Min(2.0, 1.0 + (double)(jours - rythme) / rythme), "c'est son tour");
+            else if (jours < rythme * 0.6) Compter(-1.0);
+        }
+
         // Ce qui a réussi : son propre passé d'abord, celui de sa catégorie sinon. Compte davantage quand ça ne va pas.
         var poids = c.Humeur is <= 2 ? 1.6 : 1.0;
         var effet = Effet.De(siennes);
@@ -141,7 +148,7 @@ public static class Moteur
     }
 
     /// <summary>Un nombre entre 0 et 1, fixe pour une envie et un jour (FNV-1a : GetHashCode change à chaque lancement).</summary>
-    private static double Hasard(string id, DateTimeOffset maintenant)
+    internal static double Hasard(string id, DateTimeOffset maintenant)
     {
         var empreinte = 2166136261u;
         foreach (var lettre in $"{id}{maintenant:yyyyMMdd}")

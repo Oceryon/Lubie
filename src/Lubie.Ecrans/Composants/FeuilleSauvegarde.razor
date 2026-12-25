@@ -1,0 +1,49 @@
+@inherits Ecran
+@inject IAppareil Appareil
+@inject Script Script
+@* Remettre le carnet dans un fichier, en clair ou protégé par un mot de passe. *@
+<Feuille @ref="_feuille" Titre="Faire une sauvegarde">
+    <form @onsubmit="Creer">
+        <p>Un fichier avec tout le carnet, tous profils confondus. Garde-le ailleurs que sur cet appareil.</p>
+        <label class="case"><input type="checkbox" @bind="_protegee" /><span>Protéger par un mot de passe<small>Conseillé si le fichier part par courriel ou vers un service en ligne.</small></span></label>
+        @if (_protegee)
+        {
+            <label class="champ">Mot de passe <small>Au moins @MotDePasse.Minimum caractères. Plusieurs mots à la suite valent mieux qu'un mot compliqué.</small>
+                <input type="@(_montre ? "text" : "password")" autocomplete="new-password" autocapitalize="off" spellcheck="false" @bind="_mot" @bind:event="oninput" />
+            </label>
+            <label class="case"><input type="checkbox" @bind="_montre" /><span>Montrer le mot de passe</span></label>
+            <p>Note-le quelque part : sans lui, personne ne pourra rouvrir ce fichier, pas même Lubie.</p>
+        }
+        <div class="actions"><button type="submit" class="fort" disabled="@(_occupee || _protegee && _mot.Length < MotDePasse.Minimum)">@(_occupee ? "Un instant..." : "Créer le fichier")</button></div>
+    </form>
+</Feuille>
+
+@code {
+    private Feuille _feuille = null!;
+    private bool _protegee, _montre, _occupee;
+    private string _mot = "";
+
+    public void Ouvrir()
+    {
+        (_protegee, _montre, _occupee, _mot) = (false, false, false, "");
+        _feuille.Ouvrir();
+        StateHasChanged();
+    }
+
+    private async Task Creer()
+    {
+        if (_occupee || _protegee && _mot.Length < MotDePasse.Minimum) return;
+        _occupee = true;
+        try
+        {
+            var contenu = Carnet.Exporter();
+            if (_protegee) contenu = await Script.Demander<string>("proteger", contenu, _mot, Sauvegarde.FormatProtege);
+            var protegee = _protegee;
+            _mot = "";
+            await _feuille.Fermer();
+            await Appareil.Remettre($"lubie-{Iso(Carnet.Aujourdhui)}{(protegee ? "-protegee" : "")}.json", contenu, "application/json", "Sauvegarde de Lubie");
+            await Carnet.NoterLaSauvegarde();
+        }
+        finally { _occupee = false; }
+    }
+}

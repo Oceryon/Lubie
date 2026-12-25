@@ -55,6 +55,12 @@ public sealed class PagePrincipale : ContentPage
         Loaded += (_, _) => AccorderLesBarres();
     }
 
+    /// <summary>Laisse la place du clavier en bas de la page.</summary>
+    public static void Degager(double hauteur)
+    {
+        if (Application.Current?.Windows.FirstOrDefault()?.Page is PagePrincipale page) page._vue.Margin = new Thickness(0, 0, 0, hauteur);
+    }
+
     /// <summary>
     /// D'ordinaire, retour remonte l'historique de la page, ce qui ferme la feuille. Mais Android ne remonte pas vers une page
     /// que personne n'a touchée : ouverte par un partage, la feuille laisserait retour quitter l'appli.

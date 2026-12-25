@@ -21,15 +21,21 @@
         {
             <button type="button" class="lien" @onclick="EnFaireUneEnvie">Envie de recommencer ? La mettre dans tes envies</button>
         }
+        else if (!Carnet.Activites.Any(a => a.EnvieId == _depart.EnvieId && a.Etat != Etat.Faite))
+        {
+            <button type="button" class="lien" @onclick="Refaire">Envie de recommencer ? Planifier la prochaine fois</button>
+        }
         <div class="actions collees">
             <button type="submit" class="fort">Enregistrer</button>
             <button type="button" class="danger" @onclick="Jeter">Supprimer</button>
         </div>
     </form>
 </Feuille>
+<FeuilleJour @ref="_jourSuivant" />
 
 @code {
     private Feuille _feuille = null!;
+    private FeuilleJour _jourSuivant = null!;
     private Activite _depart = new();
     private string _titre = "", _note = "";
     private int? _niveau;
@@ -56,6 +62,12 @@
     {
         await _feuille.Fermer();
         Messages.Dire("Dans ta réserve", "Annuler", await Carnet.EnFaireUneEnvie(_depart));
+    }
+
+    private async Task Refaire()
+    {
+        await _feuille.Fermer();
+        if (Carnet.Envie(_depart.EnvieId) is { } envie) _jourSuivant.Planifier(envie);
     }
 
     private async Task Jeter()

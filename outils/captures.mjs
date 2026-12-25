@@ -1,7 +1,7 @@
 // Ouvre Lubie dans un Chrome sans fenêtre, reprend le carnet d'exemple, photographie chaque écran,
 // puis coupe le réseau pour vérifier que l'appli s'ouvre toujours.
-//   node outils/captures.mjs <adresse> <demo.json> <dossier> [ecrans|carnet|journal]
-// Sans dernier mot, les trois parties à la suite ; avec, une seule, pour les lancer en même temps.
+//   node outils/captures.mjs <adresse> <demo.json> <dossier> [ecrans|carnet|journal|soin]
+// Sans dernier mot, les quatre parties à la suite ; avec, une seule, pour les lancer en même temps.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -140,10 +140,13 @@ async function essayerLeJournal() {
     console.log('Journal, corrections, annulations, recherche, rappel, raccourci et partage marchent.');
 }
 
-const reprendre = async fichier => {
+const choisirLeFichier = async fichier => {
     const { root } = await dire('DOM.getDocument');
     const { nodeId } = await dire('DOM.querySelector', { nodeId: root.nodeId, selector: 'input[type=file]' });
     await dire('DOM.setFileInputFiles', { nodeId, files: [resolve(fichier)] });
+};
+const reprendre = async fichier => {
+    await choisirLeFichier(fichier);
     await jusqua(`document.querySelector('.message')?.innerText.startsWith('Sauvegarde reprise')`, 'la reprise du carnet');
 };
 const message = async texte => jusqua(`document.querySelector('.message span')?.innerText === ${JSON.stringify(texte)}`, `le message « ${texte} »`);
@@ -249,6 +252,123 @@ async function essayerLeCarnet() {
     console.log('Dates limites, doublons, liste, passé, reports, oubli, semaine type et journal en texte marchent.');
 }
 
+const fermer = async () => { await evaluer(`document.querySelector('dialog[open] [aria-label=Fermer]').click()`); await attendre(500); };
+const ouvrirLaLigne = async titre => { await evaluer(`[...document.querySelectorAll('.liste strong')].find(e => e.innerText === ${JSON.stringify(titre)}).closest('button').click()`); await attendre(500); };
+
+async function essayerLeSoin() {
+    // Un bon moment se rappelle quand ça ne va pas, et seulement là.
+    await aller('./');
+    await evaluer(`document.querySelectorAll('.ciel input')[3].click()`);
+    await attendre(400);
+    await verifier(`!document.querySelector('.bon-moment')`, 'pas de rappel quand ça va');
+    await evaluer(`document.querySelectorAll('.ciel input')[1].click()`);
+    await jusqua(`!!document.querySelector('.bon-moment')`, 'le bon moment');
+    await sansDebordement('le bon moment');
+    await evaluer(`document.querySelector('.bon-moment').scrollIntoView({ block: 'center' })`);
+    await photo('bon-moment');
+    await evaluer(`window.avant = document.querySelector('.bon-moment').innerText`);
+    await cliquer('Un autre');
+    await verifier(`document.querySelector('.bon-moment').innerText !== window.avant`, 'un autre moment');
+    await evaluer(`[...document.querySelectorAll('.bon-moment button')].find(b => b.innerText === "Pas aujourd'hui").click()`);
+    await jusqua(`!document.querySelector('.bon-moment')`, 'le refus du bon moment');
+
+    // Le rythme se choisit et se lit.
+    await aller('envies');
+    await verifier(contient('chaque semaine'), 'le rythme dans la liste');
+    await ouvrirLaLigne('Jouer de la guitare');
+    await cliquerLeChoix('Toutes les 2 semaines');
+    await photo('rythme');
+    await cliquer('Enregistrer');
+    await jusqua(contient('toutes les 2 semaines'), 'le rythme choisi');
+
+    // Une activité prévue se corrige et garde un mot.
+    await aller('activites');
+    await cliquer('Modifier');
+    await ecrire('dialog[open] textarea', 'acheter du https://exemple.fr/safran');
+    await photo('prevue');
+    await cliquer('Enregistrer');
+    await jusqua(`document.querySelector('.activite .note a')?.href === 'https://exemple.fr/safran'`, 'le mot de la prévue');
+    await sansDebordement('les activités');
+    await ouvrirLaLigne('Jouer de la guitare');
+    await cliquer('Envie de recommencer ? Planifier la prochaine fois');
+    await cliquer('Demain');
+    await jusqua(`document.querySelectorAll('.activite').length === 2`, 'la prochaine fois');
+
+    // Le calendrier mène au jour, et la recherche au mot.
+    await aller('journal');
+    await evaluer(`document.querySelector('.filtres summary').click()`);
+    await attendre(300);
+    await evaluer(`document.querySelector('[aria-label="Mois précédent"]').click()`);
+    await attendre(300);
+    await sansDebordement('le calendrier');
+    await photo('calendrier');
+    await evaluer(`(() => { const b = document.querySelector('.calendrier-jours button'); window.vise = b.getAttribute('aria-label').split(',')[0]; b.click(); })()`);
+    await attendre(700);
+    await verifier(`[...document.querySelectorAll('.journee')].some(j => { const y = j.getBoundingClientRect().top; return y > -60 && y < innerHeight && window.vise.toLowerCase().startsWith(j.querySelector('h2').innerText.toLowerCase()); })`, 'le jour du calendrier');
+    await ecrire('input[type=search]', 'mal DORMI');
+    await verifier(`document.querySelectorAll('.journee').length > 0 && [...document.querySelectorAll('.journee .ligne')].every(l => l.innerText.includes('Mal dormi'))`, 'la recherche du journal');
+    await photo('journal-recherche');
+    await ecrire('input[type=search]', 'zzz');
+    await verifier(contient("Rien dans ton journal n'en parle"), 'la recherche sans résultat');
+
+    // Le clavier d'un téléphone recouvre la page sans la réduire : la feuille doit se poser dessus.
+    await aller('envies');
+    await ouvrirLaLigne('Jouer de la guitare');
+    await evaluer(`(() => { document.querySelector('dialog[open] textarea').focus();
+        Object.defineProperty(visualViewport, 'height', { configurable: true, get: () => innerHeight - 330 }); visualViewport.dispatchEvent(new Event('resize')); })()`);
+    await attendre(300);
+    await photo('clavier');
+    await verifier(`(f => f.bottom <= innerHeight - 329 && f.top >= 0)(document.querySelector('dialog[open]').getBoundingClientRect())`, 'la feuille au-dessus du clavier');
+    await verifier(`(c => c.bottom <= innerHeight - 329 - 60 && c.top > 0)(document.querySelector('dialog[open] textarea').getBoundingClientRect())`, 'le champ visible au-dessus du clavier');
+    await evaluer(`delete visualViewport.height; visualViewport.dispatchEvent(new Event('resize'))`);
+    await attendre(200);
+    await verifier(`Math.abs(document.querySelector('dialog[open]').getBoundingClientRect().bottom - innerHeight) < 1`, 'la feuille redescendue');
+    await fermer();
+
+    // Une sauvegarde protégée se rouvre avec son mot de passe, et pas autrement.
+    await aller('reglages');
+    await evaluer(`(() => { const creer = URL.createObjectURL; URL.createObjectURL = b => { b.text().then(t => window.recu = t); return creer(b); }; })()`);
+    await cliquer('Faire une sauvegarde');
+    await evaluer(`document.querySelector('dialog[open] input[type=checkbox]').click()`);
+    await attendre(200);
+    await ecrire('dialog[open] input[type=password]', 'court');
+    await verifier(`[...document.querySelectorAll('dialog[open] button')].find(b => b.innerText === 'Créer le fichier').disabled`, 'le mot de passe trop court');
+    await ecrire('dialog[open] input[type=password]', 'été à la mer');
+    await sansDebordement('la sauvegarde');
+    await photo('protegee');
+    await cliquer('Créer le fichier');
+    await jusqua(`!!window.recu`, 'le fichier protégé');
+    const recu = await evaluer(`window.recu`);
+    if (/Alix|guitare|humeur/i.test(recu) || JSON.parse(recu).format !== 'lubie-protegee') throw new Error('Raté : le fichier protégé se lit');
+    const bon = join(profil, 'protegee.json'), abime = join(profil, 'abimee.json');
+    writeFileSync(bon, recu);
+    const casse = JSON.parse(recu);
+    casse.donnees = (casse.donnees[0] === 'A' ? 'B' : 'A') + casse.donnees.slice(1);
+    writeFileSync(abime, JSON.stringify(casse));
+    await cliquer('Tout effacer');
+    await evaluer(`document.querySelector('dialog[open] button.danger').click()`);
+    await message('Tout est effacé');
+    const ouvrirAvec = async (fichier, mot) => {
+        await choisirLeFichier(fichier);
+        await ecrire('dialog[open] input[type=password]', mot);
+        await cliquer('Ouvrir');
+    };
+    await ouvrirAvec(bon, 'été à la meR');
+    await jusqua(`!!document.querySelector('dialog[open] [role=alert]')`, 'le refus du mauvais mot de passe');
+    await photo('refus');
+    await fermer();
+    await ouvrirAvec(abime, 'été à la mer');
+    await jusqua(`!!document.querySelector('dialog[open] [role=alert]')`, 'le refus du fichier abîmé');
+    await fermer();
+    // Le même mot de passe, avec les accents tapés en deux signes.
+    await ouvrirAvec(bon, 'été à la mer'.normalize('NFD'));
+    await jusqua(`document.querySelector('.message')?.innerText.startsWith('Sauvegarde reprise')`, 'la reprise de la sauvegarde protégée');
+    await aller('envies');
+    await verifier(contient('Jouer de la guitare') + ` && ` + contient('toutes les 2 semaines'), 'le carnet revenu');
+    console.log('Bon moment, rythme, prévues, calendrier, recherche du journal et sauvegarde protégée marchent.');
+}
+const cliquerLeChoix = async nom => { await evaluer(`[...document.querySelectorAll('.choix label')].find(l => l.innerText === ${JSON.stringify(nom)}).querySelector('input').click()`); await attendre(300); };
+
 let code = 0;
 try {
     for (const domaine of ['Page', 'Runtime', 'Log', 'DOM', 'Network']) await dire(domaine + '.enable');
@@ -277,6 +397,7 @@ try {
     }
     if (faire('carnet')) await essayerLeCarnet();
     if (faire('journal')) await essayerLeJournal();
+    if (faire('soin')) await essayerLeSoin();
     if (faire('ecrans')) {
     await dire('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
     await attendre(300);
