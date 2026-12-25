@@ -34,7 +34,7 @@ Plusieurs profils peuvent cohabiter sur un appareil, mais ils ne sont pas verrou
 ## Installer
 
 - **iPhone** : ouvre [la version web](https://oceryon.github.io/Lubie/) dans Safari, puis Partager, « Sur l'écran d'accueil ». Sans cela, Safari peut effacer les données d'un site resté sept jours sans visite.
-- **Android** : télécharge le fichier `.apk` de la [dernière version](https://github.com/Oceryon/Lubie/releases/latest) et ouvre-le. Android demandera d'autoriser l'installation depuis le navigateur. Il faut Android 8 ou plus récent.
+- **Android** : dans Chrome, télécharge le fichier `.apk` de la [dernière version](https://github.com/Oceryon/Lubie/releases/latest) et ouvre-le. Android demandera d'autoriser l'installation depuis Chrome. Dans Edge, ou depuis un lien touché dans une autre application, le téléchargement peut rester bloqué à la fin : annule-le et recommence dans Chrome. Il faut Android 8 ou plus récent.
 - **Ordinateur** : la version web s'installe depuis la barre d'adresse de Chrome ou d'Edge.
 
 Une fois ouverte, la version web marche sans réseau.

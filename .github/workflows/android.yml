@@ -120,7 +120,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           { sed -n "/^## ${GITHUB_REF_NAME#v}\$/,/^## /p" NOUVEAUTES.md | grep -v '^## '
-            echo "Pour Android 8 et suivants : télécharge le fichier .apk depuis ton téléphone et ouvre-le. Version web : https://oceryon.github.io/Lubie/"; } > notes.md
+            echo "Pour Android 8 et suivants : dans Chrome, sur ton téléphone, télécharge le fichier .apk et ouvre-le. Si le téléchargement reste bloqué à la fin dans un autre navigateur, annule-le et passe par Chrome. Version web : https://oceryon.github.io/Lubie/"; } > notes.md
           mv Lubie.apk "Lubie-${GITHUB_REF_NAME#v}.apk"
           sha256sum "Lubie-${GITHUB_REF_NAME#v}.apk" > "Lubie-${GITHUB_REF_NAME#v}.apk.sha256"
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Lubie ${GITHUB_REF_NAME#v}" \
