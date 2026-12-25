@@ -176,9 +176,10 @@ def soleils_de_l_accueil():
     noms = [t for t, _, _ in ecran() if t.lower() in ("add to home screen", "add automatically", "add")]
     assert noms, f"rien pour poser les soleils : {[e[0] for e in ecran()]}"
     toucher(noms[-1])
-    adb("shell", "am", "force-stop", APPLI)
     adb("shell", "input", "keyevent", "HOME")
     time.sleep(3)
+    # Pas d'arrêt forcé : depuis Android 15, il grise ce que l'appli a posé jusqu'à sa prochaine ouverture.
+    adb("shell", "am", "kill", APPLI)
     for _ in range(3):
         if any(t == "Au plus haut" for t, _, _ in ecran()):
             break
@@ -206,8 +207,12 @@ def saisie_rapide():
     """Des lettres tapées plus vite que l'écran ne se dessine : aucune ne doit se perdre."""
     rouvrir("Envies")
     for phrase in ("grand gateau aux noisettes grillees", "balade nocturne vers les remparts"):
-        toucher("Nouvelle envie")
+        # Vide, le champ n'a pas de nom pour Android : il est à gauche de son bouton.
+        x, y = attendre("Ajouter")
+        adb("shell", "input", "tap", str(x // 3), str(y))
+        time.sleep(1)
         adb("shell", "input", "text", phrase.replace(" ", "%s"))
+        time.sleep(1)
         adb("shell", "input", "keyevent", "ENTER")
         attendre("Envie notée")
         adb("shell", "input", "keyevent", "BACK")
@@ -348,6 +353,7 @@ def reprise_protegee():
     for _ in range(12):
         adb("shell", "input", "keyevent", "DEL")
     adb("shell", "input", "text", "essai-de-phrase")
+    time.sleep(2)  # Le bouton, éteint tant que le champ est vide, doit s'être rallumé : Entrée ne passe pas sans lui.
     adb("shell", "input", "keyevent", "ENTER")
     time.sleep(4)
     tout_en_haut()

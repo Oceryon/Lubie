@@ -16,6 +16,8 @@
     </section>
 }
 
+<a class="bouton large" href="journal">Ouvrir le journal</a>
+
 @if (bilan.HumeurMoyenne is { } moyenne)
 {
     <div class="chiffres">
@@ -38,8 +40,6 @@ else
 {
     <div class="vide"><p>Aucune humeur notée sur cette période. Deux touches par jour suffisent pour voir quelque chose se dessiner.</p></div>
 }
-
-<a class="bouton large" href="journal">Ouvrir le journal</a>
 
 @if (bilan.SemaineParlante)
 {
