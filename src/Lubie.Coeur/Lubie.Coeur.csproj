@@ -5,4 +5,8 @@
     <IsTrimmable>true</IsTrimmable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\NOUVEAUTES.md" LogicalName="NOUVEAUTES.md" />
+  </ItemGroup>
+
 </Project>

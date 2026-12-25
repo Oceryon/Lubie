@@ -10,6 +10,8 @@ internal sealed class StockageIndexedDb(IJSRuntime js) : IStockage
     private Task<IJSObjectReference>? _module;
     private Task<IJSObjectReference> Module => _module ??= js.InvokeAsync<IJSObjectReference>("import", "./stockage.js").AsTask();
 
+    public async Task<byte[]?> LireEnBloc() => await (await Module).InvokeAsync<byte[]>("lireEnBloc");
+
     // Des tableaux de textes, pas des objets : la publication retire les types que seul le script connaît.
     public async Task<IReadOnlyList<Ligne>> LireTout() =>
         [.. (await (await Module).InvokeAsync<string[][]>("lireTout")).Select(l => new Ligne(l[0], l[1], l[2]))];

@@ -64,6 +64,9 @@ public sealed record Envie : FicheDeProfil
     /// <summary>Le dernier jour possible, pour une exposition ou une saison. Passé ce jour, l'envie n'est plus proposée.</summary>
     public DateOnly? JusquAu { get; set; }
 
+    /// <summary>Le plus petit geste pour s'y mettre : « sortir le tapis ».</summary>
+    public string PremierPas { get; set; } = "";
+
     /// <summary>Tous les combien de jours on aimerait la refaire ; vide pour « quand ça vient ».</summary>
     public int? Rythme { get; set; }
 
@@ -98,6 +101,7 @@ public sealed record Humeur : FicheDeProfil
     /// <summary>De 1 à 3 ; absente quand l'humeur est relevée après une activité.</summary>
     public int? Energie { get; set; }
     public string Note { get; set; } = "";
+    public Causes Causes { get; set; }
     public string? ActiviteId { get; set; }
 }
 
@@ -111,4 +115,6 @@ public sealed record Reglages
     public DateTimeOffset? RappelReporteJusquA { get; set; }
     /// <summary>Rappeler un bon moment quand l'humeur est basse.</summary>
     public bool BonsMoments { get; set; } = true;
+    /// <summary>La dernière version dont les nouveautés ont été montrées, ou celle de l'installation.</summary>
+    public string VersionVue { get; set; } = "";
 }

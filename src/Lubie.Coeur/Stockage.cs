@@ -10,10 +10,27 @@ public sealed record Ligne(string Genre, string Id, string Json);
 public interface IStockage
 {
     Task<IReadOnlyList<Ligne>> LireTout();
+    /// <summary>
+    /// Tout le contenu en un seul JSON (un <see cref="Bloc"/>), bien plus rapide à lire quand chaque passage coûte cher.
+    /// Vide si ce stockage ne sait pas le faire : le carnet se lit alors ligne par ligne.
+    /// </summary>
+    Task<byte[]?> LireEnBloc() => Task.FromResult<byte[]?>(null);
     /// <summary>Écrit toutes les lignes ou aucune.</summary>
     Task Ecrire(IReadOnlyList<Ligne> lignes);
     /// <summary>Remplace tout le contenu, d'un seul tenant.</summary>
     Task Remplacer(IReadOnlyList<Ligne> lignes);
+}
+
+/// <summary>Toutes les lignes d'un stockage, rangées par genre. Les noms des champs sont ceux des genres.</summary>
+internal sealed record Bloc
+{
+    public List<Profil> Profil { get; set; } = [];
+    public List<Envie> Envie { get; set; } = [];
+    public List<Activite> Activite { get; set; } = [];
+    public List<Humeur> Humeur { get; set; } = [];
+    public List<Reglages> Reglages { get; set; } = [];
+    /// <summary>Combien de lignes d'un genre que cette version ne connaît pas.</summary>
+    public int Inconnues { get; set; }
 }
 
 /// <summary>Le fichier de sauvegarde, lisible par un humain.</summary>
@@ -40,7 +57,7 @@ public sealed record Sauvegarde
 [JsonSerializable(typeof(Activite))]
 [JsonSerializable(typeof(Humeur))]
 [JsonSerializable(typeof(Reglages))]
-[JsonSerializable(typeof(Ligne[]))]
+[JsonSerializable(typeof(Bloc))]
 internal sealed partial class Json : JsonSerializerContext;
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true, WriteIndented = true)]

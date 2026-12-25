@@ -42,6 +42,24 @@ public static class Mots
 
     public static string Nom(Creneau c) => c switch { Creneau.Matin => "Le matin", Creneau.ApresMidi => "L'après-midi", Creneau.Soir => "Le soir", _ => "Peu importe" };
 
+    public static readonly IReadOnlyList<Causes> ToutesLesCauses = [.. Enum.GetValues<Causes>().Where(c => c != Causes.Aucune)];
+
+    public static string Nom(Causes c) => c switch
+    {
+        Causes.Sommeil => "Sommeil",
+        Causes.Travail => "Travail",
+        Causes.Famille => "Famille",
+        Causes.Amis => "Amis",
+        Causes.Sante => "Santé",
+        Causes.Argent => "Argent",
+        Causes.Meteo => "Météo",
+        _ => "Actualité",
+    };
+
+    /// <summary>« Sommeil, travail » ; vide s'il n'y en a pas.</summary>
+    public static string Noms(Causes causes) =>
+        string.Join(", ", ToutesLesCauses.Where(c => causes.HasFlag(c)).Select((c, i) => i == 0 ? Nom(c) : Nom(c).ToLower(Francais)));
+
     public static string Rythme(int jours) => jours switch { 7 => "Chaque semaine", 14 => "Toutes les 2 semaines", 30 => "Chaque mois", 90 => "Chaque saison", _ => $"Tous les {jours} jours" };
 
     /// <summary>Ce qu'il reste avant une date limite.</summary>
