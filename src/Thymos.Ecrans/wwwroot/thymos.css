@@ -142,7 +142,8 @@ button:disabled { opacity: .5; cursor: default; }
 button.fort { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); }
 button.danger { color: var(--danger); }
 button.lien { background: none; border-color: transparent; color: var(--accent); padding-inline: .5rem; }
-button.large { width: 100%; margin-top: 1rem; }
+button.large, .bouton.large { width: 100%; margin-top: 1rem; }
+a.bouton { color: inherit; text-decoration: none; }
 .rond { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; min-height: 0; padding: 0; flex: none; border: 0; background: none; color: var(--sourdine); border-radius: 50%; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
 .bouton input { position: absolute; width: 1px; height: 1px; opacity: 0; }
@@ -150,7 +151,7 @@ button.large { width: 100%; margin-top: 1rem; }
 
 .champ { display: block; margin-top: 1.25rem; font-weight: 600; }
 
-input[type=text], input[type=date], select, textarea {
+input[type=text], input[type=search], input[type=date], input[type=time], select, textarea {
     display: block;
     width: 100%;
     min-height: 2.75rem;
@@ -163,6 +164,10 @@ input[type=text], input[type=date], select, textarea {
 }
 
 textarea { resize: vertical; }
+input.recherche { margin-top: 1rem; }
+.rien { margin: 1rem 0 0; }
+.quand { display: grid; grid-template-columns: 3fr 2fr; gap: .75rem; }
+.quand input { min-width: 0; }
 ::placeholder { color: var(--sourdine); opacity: 1; }
 .ajout { display: flex; gap: .5rem; }
 .ajout input { margin: 0; min-width: 0; flex: 1; width: auto; }
@@ -251,10 +256,13 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .ligne { display: flex; align-items: center; gap: .5rem; padding: .75rem 1rem; min-height: 3.5rem; }
 .ligne > :first-child { flex: 1; min-width: 0; }
 button.ligne { width: 100%; border: 0; border-radius: 0; text-align: left; justify-content: flex-start; background: none; }
+button.ligne .mots { display: block; margin-top: .25rem; font-weight: 400; white-space: pre-line; }
 button.ligne:focus-visible { outline-offset: -4px; }
 .activite { padding: 1rem; }
 .activite .actions { margin-top: .75rem; }
 .marque { flex: none; font-size: .8125rem; font-weight: 600; color: var(--accent); background: var(--accent-pale); padding: .125rem .5rem; border-radius: .5rem; }
+.note { white-space: pre-line; }
+.page > .journee { margin-top: 0; scroll-margin-top: 1rem; }
 .jour { margin: 1.5rem 0 -.5rem; font-size: 1rem; color: var(--sourdine); font-weight: 600; }
 
 .suggestions { list-style: none; margin: 1.25rem 0 0; padding: 0; display: grid; gap: .75rem; }
@@ -265,9 +273,11 @@ button.ligne:focus-visible { outline-offset: -4px; }
 .encours { background: var(--accent-pale); border-radius: 1rem; padding: 1rem; margin-bottom: 1rem; }
 .page > .encours { margin-top: 1rem; }
 .encours h2, .encours p { margin: 0; }
+.encours .note { margin-top: .5rem; }
 .vide { margin-top: 1rem; padding: 1.25rem 1rem; border: 1px dashed var(--sourdine); border-radius: 1rem; }
 .vide p { margin: 0; }
 .soutien { background: var(--accent-pale); border-radius: 1rem; padding: 1.25rem 1rem .5rem; }
+.rappel { padding-bottom: 1rem; }
 
 /* Bilan */
 
@@ -320,7 +330,10 @@ button.ligne:focus-visible { outline-offset: -4px; }
 
 #blazor-error-ui { display: none; position: fixed; inset: auto 0 0; padding: 1rem; background: #7a1712; color: #ffffff; z-index: 10; }
 #blazor-error-ui a { color: #ffffff; font-weight: 700; }
-.attente { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; }
+.attente { min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 3rem; padding: 1.5rem; text-align: center; }
+/* Sans script, puisque c'est peut-être lui qui ne démarre pas. */
+.attente p { max-width: 24rem; margin: 0; visibility: hidden; animation: dire 0s linear 20s forwards; }
+@keyframes dire { to { visibility: visible; } }
 .attente span { width: 3.25rem; height: 3.25rem; border-radius: 50%; background: var(--soleil); }
 @media (prefers-reduced-motion: no-preference) {
     .attente span { animation: lever 1.6s ease-in-out infinite alternate; }

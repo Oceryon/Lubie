@@ -4,6 +4,8 @@
 @inject Messages Messages
 @inject Script Script
 @inject IAppareil Appareil
+@inject Demandes Demandes
+@inject NavigationManager Navigation
 
 @if (_erreur is not null)
 {
@@ -40,11 +42,13 @@ else if (_ouvert)
     private bool _ouvert;
     private string? _erreur;
     private Theme? _theme;
+    private DotNetObjectReference<Cadre>? _moi;
 
     protected override async Task OnInitializedAsync()
     {
         Carnet.Change += Redessiner;
         Messages.Change += Redessiner;
+        Demandes.Change += Redessiner;
         try
         {
             await Carnet.Ouvrir();
@@ -55,11 +59,25 @@ else if (_ouvert)
 
     protected override async Task OnAfterRenderAsync(bool premier)
     {
-        if (!_ouvert || _theme == Carnet.Reglages.Theme) return;
+        if (!_ouvert) return;
+        if (_moi is null)
+        {
+            _moi = DotNetObjectReference.Create(this);
+            await Script.Appeler("suivreLeRetour", _moi);
+        }
+        if (Demandes.Prendre() is { } adresse)
+        {
+            await Script.Appeler("toutFermer");
+            Navigation.NavigateTo(adresse);
+        }
+        if (_theme == Carnet.Reglages.Theme) return;
         _theme = Carnet.Reglages.Theme;
         Appareil.SuivreLeTheme(_theme.Value);
         await Script.Appeler("theme", _theme.Value.ToString().ToLowerInvariant());
     }
+
+    /// <summary>L'appli revient à l'écran, peut-être le lendemain.</summary>
+    [JSInvokable] public void Revenue() => Carnet.Rafraichir();
 
     private void Redessiner() => InvokeAsync(StateHasChanged);
 
@@ -67,5 +85,7 @@ else if (_ouvert)
     {
         Carnet.Change -= Redessiner;
         Messages.Change -= Redessiner;
+        Demandes.Change -= Redessiner;
+        _moi?.Dispose();
     }
 }

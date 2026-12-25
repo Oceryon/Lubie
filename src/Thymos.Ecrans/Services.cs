@@ -14,6 +14,31 @@ public interface IAppareil
     Task Remettre(string nom, string contenu);
     /// <summary>Accorde ce qui entoure la page, barres du téléphone comprises.</summary>
     void SuivreLeTheme(Theme theme) { }
+
+    async Task Sauvegarder(Carnet carnet)
+    {
+        await Remettre($"thymos-{carnet.Aujourdhui:yyyy-MM-dd}.json", carnet.Exporter());
+        await carnet.NoterLaSauvegarde();
+    }
+}
+
+/// <summary>
+/// Une adresse de l'appli demandée de l'extérieur (texte partagé, raccourci de l'icône).
+/// Elle attend que le carnet soit ouvert, puis ne sert qu'une fois.
+/// </summary>
+public sealed class Demandes
+{
+    private string? _adresse;
+
+    public event Action? Change;
+
+    public void Aller(string adresse)
+    {
+        _adresse = adresse;
+        Change?.Invoke();
+    }
+
+    public string? Prendre() => Interlocked.Exchange(ref _adresse, null);
 }
 
 /// <summary>Le petit message du bas, avec de quoi revenir en arrière.</summary>
@@ -95,6 +120,9 @@ public abstract class Ecran : ComponentBase, IDisposable
         GC.SuppressFinalize(this);
     }
 
+    /// <summary>La forme qu'attendent les champs de date.</summary>
+    protected static string Iso(DateOnly jour) => jour.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
     /// <summary>Supprime tout de suite et propose de revenir en arrière.</summary>
     protected async Task Supprimer(FicheDeProfil fiche, string message)
     {
@@ -115,5 +143,6 @@ public static class Installation
         .AddSingleton<Carnet>()
         .AddScoped<Messages>()
         .AddSingleton<Moment>()
+        .AddSingleton<Demandes>()
         .AddScoped<Script>();
 }

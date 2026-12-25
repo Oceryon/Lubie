@@ -59,13 +59,13 @@ public class CarnetTests
         await carnet.NoterHumeur(2, 2);
         var envie = await carnet.Enregistrer(new Envie { Titre = "Marcher" });
         var activite = await carnet.Commencer(envie);
-        Assert.Equal(activite, carnet.EnCours);
+        Assert.Equal([activite], carnet.EnCours);
         horloge.Avancer(1);
         await carnet.Terminer(activite, 4, "au soleil");
 
         var faite = Assert.Single(carnet.Activites);
         Assert.Equal((Etat.Faite, 2, 4), (faite.Etat, faite.HumeurAvant, faite.HumeurApres));
-        Assert.Null(carnet.EnCours);
+        Assert.Empty(carnet.EnCours);
         Assert.Equal([2, 4], carnet.Humeurs.Select(h => h.Niveau));
     }
 
@@ -220,6 +220,27 @@ public class CarnetTests
             """);
         Assert.Equal((5, 3), (carnet.Envies[0].Minutes, carnet.Envies[0].Effort));
         Assert.Equal(5, carnet.Humeurs[0].Niveau);
+    }
+
+    /// <summary>Un carnet écrit par une version plus ancienne n'a pas les champs ajoutés depuis.</summary>
+    [Fact]
+    public async Task Un_champ_absent_prend_sa_valeur_par_defaut()
+    {
+        var (carnet, _, _) = await Ouvrir();
+        await carnet.Importer("""{"format":"thymos","version":1,"envies":[{"id":"e"}],"activites":[{"id":"a"}],"humeurs":[{"id":"h"}],"profils":[{"id":"p"}]}""");
+        await carnet.ChangerDeProfil(carnet.Profils.Single(p => p.Id == "p"));
+        var lue = System.Text.Json.JsonDocument.Parse(carnet.Exporter()).RootElement;
+        void Comparer<T>(string genre, T neuve) where T : Fiche
+        {
+            var attendue = System.Text.Json.JsonSerializer.SerializeToElement(neuve, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)
+                { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } });
+            var fiche = lue.GetProperty(genre).EnumerateArray().Single(f => f.GetProperty("id").GetString() == neuve.Id);
+            Assert.All(attendue.EnumerateObject(), champ => Assert.Equal((champ.Name, champ.Value.ToString()), (champ.Name, fiche.GetProperty(champ.Name).ToString())));
+        }
+        Comparer("envies", new Envie { Id = "e" });
+        Comparer("activites", new Activite { Id = "a" });
+        Comparer("humeurs", new Humeur { Id = "h" });
+        Comparer("profils", new Profil { Id = "p" });
     }
 
     [Fact]

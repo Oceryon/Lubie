@@ -19,6 +19,9 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
     private static readonly TimeSpan DelaiDeCorrection = TimeSpan.FromMinutes(15);
     /// <summary>Au-delà, l'humeur d'avant ne dit plus rien de l'état au début d'une activité.</summary>
     private static readonly TimeSpan FraicheurDHumeur = TimeSpan.FromHours(3);
+    private static readonly TimeSpan DelaiDeSauvegarde = TimeSpan.FromDays(30);
+    /// <summary>En dessous, il n'y a pas encore de quoi déranger quelqu'un pour une sauvegarde.</summary>
+    private const int FichesAPerdre = 20;
 
     private readonly Dictionary<string, Profil> _profils = [];
     private readonly Dictionary<string, Envie> _envies = [];
@@ -43,7 +46,8 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
     public IReadOnlyList<Envie> Envies => [.. Siennes(_envies).OrderByDescending(e => e.CreeLe)];
     public IReadOnlyList<Activite> Activites => [.. Siennes(_activites)];
     public IReadOnlyList<Humeur> Humeurs => [.. Siennes(_humeurs).OrderBy(h => h.Le)];
-    public Activite? EnCours => Activites.Where(a => a.Etat == Etat.EnCours).MaxBy(a => a.DebutLe);
+    public IReadOnlyList<Activite> EnCours => [.. Activites.Where(a => a.Etat == Etat.EnCours).OrderByDescending(a => a.DebutLe)];
+    public IReadOnlyList<JourDeJournal> Journal => Coeur.Journal.De(Humeurs, Activites, JourDe);
     public Humeur? HumeurRecente => Humeurs.LastOrDefault() is { } h && Maintenant - h.Le < FraicheurDHumeur ? h : null;
 
     public Envie? Envie(string? id) => id is not null && _envies.TryGetValue(id, out var e) && !e.Supprimee ? e : null;
@@ -85,6 +89,9 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
             await Regler(Reglages with { ProfilActif = Profils[0].Id });
     }
 
+    /// <summary>Redessine les écrans : au retour dans l'appli, l'heure et le jour ont changé, pas les données.</summary>
+    public void Rafraichir() => Change?.Invoke();
+
     // --- Humeurs
 
     /// <summary>Note l'humeur du moment, ou corrige celle qui vient d'être notée.</summary>
@@ -97,6 +104,24 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
         humeur = Assainir(humeur);
         await Enregistrer([humeur]);
         return humeur;
+    }
+
+    /// <summary>Corrige une humeur du journal, ou en ajoute une à un moment passé.</summary>
+    public Task RangerHumeur(Humeur humeur, DateOnly jour, TimeOnly heure)
+    {
+        // Le formulaire ne connaît que les minutes : un moment inchangé garde ses secondes.
+        var avant = HeureLocale(humeur.Le);
+        var le = DateOnly.FromDateTime(avant) == jour && (avant.Hour, avant.Minute) == (heure.Hour, heure.Minute) ? humeur.Le : InstantPasse(jour, heure);
+        humeur = Assainir(humeur with { Le = le });
+        return Enregistrer([_humeurs.ContainsKey(humeur.Id) ? humeur with { ModifieLe = Maintenant } : Dater(humeur with { ProfilId = Reglages.ProfilActif })]);
+    }
+
+    /// <summary>Cette heure-là, ce jour-là, sans jamais dépasser le présent.</summary>
+    private DateTimeOffset InstantPasse(DateOnly jour, TimeOnly heure)
+    {
+        var local = jour.ToDateTime(heure);
+        var instant = new DateTimeOffset(local, horloge.LocalTimeZone.GetUtcOffset(local));
+        return instant > Maintenant ? Maintenant : instant;
     }
 
     // --- Envies
@@ -149,33 +174,70 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
         if (faite)
         {
             // Un jour passé n'a pas d'heure connue : midi, pour rester dans ce jour quel que soit le fuseau.
-            var midi = jour.ToDateTime(new TimeOnly(12, 0));
-            var fin = jour == Aujourdhui ? Maintenant : new DateTimeOffset(midi, horloge.LocalTimeZone.GetUtcOffset(midi));
-            activite = activite with { FinLe = fin, HumeurApres = humeurApres };
+            activite = activite with { FinLe = jour == Aujourdhui ? Maintenant : InstantPasse(jour, Midi), HumeurApres = humeurApres };
         }
         return Ajouter(activite);
     }
 
-    public Task Demarrer(Activite activite) => Enregistrer([activite with
+    private static readonly TimeOnly Midi = new(12, 0);
+
+    /// <summary>Faux pour une activité ajoutée à un jour passé : midi n'y est qu'une convention.</summary>
+    public bool HeureConnue(Activite activite) => activite.DebutLe is not null || activite.FinLe is { } fin && HeureLocale(fin).TimeOfDay != Midi.ToTimeSpan();
+
+    /// <summary>Commence une activité prévue, et rend de quoi annuler.</summary>
+    public async Task<Func<Task>> Demarrer(Activite activite)
     {
-        Etat = Etat.EnCours, DebutLe = Maintenant, HumeurAvant = HumeurRecente?.Niveau, ModifieLe = Maintenant,
-    }]);
+        await Enregistrer([activite with
+        {
+            Etat = Etat.EnCours, DebutLe = Maintenant, HumeurAvant = HumeurRecente?.Niveau, ModifieLe = Maintenant,
+        }]);
+        return () => Enregistrer([activite with { ModifieLe = Maintenant }]);
+    }
 
     public Task Deplacer(Activite activite, DateOnly jour) => Enregistrer([activite with { PrevueLe = jour, ModifieLe = Maintenant }]);
 
-    /// <summary>Termine une activité et garde le ressenti, qui compte aussi comme un relevé d'humeur.</summary>
-    public Task Terminer(Activite activite, int? humeurApres, string note = "")
+    /// <summary>Termine une activité et garde le ressenti, qui compte aussi comme un relevé d'humeur. Rend de quoi annuler.</summary>
+    public async Task<Func<Task>> Terminer(Activite activite, int? humeurApres, string note = "")
     {
         var finie = Assainir(activite with
         {
             Etat = Etat.Faite, FinLe = Maintenant, HumeurApres = humeurApres, Note = note, ModifieLe = Maintenant,
         });
-        var fiches = new List<Fiche> { finie };
-        if (finie.HumeurApres is { } niveau)
-            fiches.Add(Dater(new Humeur { ProfilId = finie.ProfilId, Le = Maintenant, Niveau = niveau, ActiviteId = finie.Id }));
+        var ressenti = Ressenti(finie);
+        var avant = new List<Fiche> { activite };
+        var apres = new List<Fiche> { finie };
         if (Envie(finie.EnvieId) is { Renouvelable: false } envie)
-            fiches.Add(envie with { Realisee = true, ModifieLe = Maintenant });
-        return Enregistrer(fiches);
+        {
+            avant.Add(envie);
+            apres.Add(envie with { Realisee = true, ModifieLe = Maintenant });
+        }
+        await Enregistrer([.. apres, .. ressenti]);
+        return () => Enregistrer([.. avant.Select(f => f with { ModifieLe = Maintenant }), .. ressenti.Select(Effacer)]);
+    }
+
+    /// <summary>Corrige une activité faite. Changée de jour, elle garde son heure ; l'humeur relevée à la fin la suit.</summary>
+    public Task Corriger(Activite activite, DateOnly jour)
+    {
+        var fin = activite.FinLe ?? activite.CreeLe;
+        if (JourDe(fin) != jour)
+        {
+            var nouvelle = InstantPasse(jour, TimeOnly.FromDateTime(HeureLocale(fin)));
+            activite = activite with { FinLe = nouvelle, DebutLe = activite.DebutLe + (nouvelle - fin) };
+        }
+        activite = Assainir(activite with { ModifieLe = Maintenant });
+        if (activite.Titre.Length == 0) throw new ArgumentException("Une activité a besoin d'un nom.", nameof(activite));
+        return Enregistrer([activite, .. Ressenti(activite)]);
+    }
+
+    /// <summary>L'humeur relevée à la fin d'une activité : créée, mise d'accord avec elle, ou effacée si elle n'en a plus.</summary>
+    private List<Fiche> Ressenti(Activite activite)
+    {
+        var liees = _humeurs.Values.Where(h => !h.Supprimee && h.ActiviteId == activite.Id).ToList();
+        if (activite.HumeurApres is not { } niveau) return [.. liees.Select(Effacer)];
+        var le = activite.FinLe ?? Maintenant;
+        return liees.Count == 0
+            ? [Dater(new Humeur { ProfilId = activite.ProfilId, Le = le, Niveau = niveau, ActiviteId = activite.Id })]
+            : [.. liees.Select(h => h with { Le = le, Niveau = niveau, ModifieLe = Maintenant })];
     }
 
     private Activite DepuisEnvie(Envie envie) => new() { EnvieId = envie.Id, Titre = envie.Titre, Categorie = envie.Categorie };
@@ -184,7 +246,7 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
     {
         activite = Assainir(Dater(activite with { ProfilId = Reglages.ProfilActif }));
         if (activite.Titre.Length == 0) throw new ArgumentException("Une activité a besoin d'un nom.", nameof(activite));
-        await Enregistrer([activite]);
+        await Enregistrer([activite, .. Ressenti(activite)]);
         return activite;
     }
 
@@ -273,6 +335,24 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
 
     // --- Sauvegarde
 
+    /// <summary>Vrai quand un mois de carnet n'existe que sur cet appareil.</summary>
+    public bool SauvegardeConseillee
+    {
+        get
+        {
+            if (Maintenant < Reglages.RappelReporteJusquA) return false;
+            List<Fiche> fiches = [.. _envies.Values, .. _activites.Values, .. _humeurs.Values];
+            fiches.RemoveAll(f => f.Supprimee);
+            if (fiches.Count == 0) return false;
+            var repere = Reglages.DerniereSauvegardeLe ?? fiches.Min(f => f.CreeLe);
+            return Maintenant - repere >= DelaiDeSauvegarde && fiches.Count(f => f.ModifieLe > repere) >= FichesAPerdre;
+        }
+    }
+
+    public Task NoterLaSauvegarde() => Regler(Reglages with { DerniereSauvegardeLe = Maintenant, RappelReporteJusquA = null });
+
+    public Task ReporterLeRappel() => Regler(Reglages with { RappelReporteJusquA = Maintenant + DelaiDeSauvegarde });
+
     /// <summary>Tout le carnet, tous profils confondus, suppressions comprises pour qu'une fusion les respecte.</summary>
     public string Exporter() => JsonSerializer.Serialize(new Sauvegarde
     {
@@ -310,7 +390,8 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
         }
 
         // Sur un appareil neuf, le profil vide créé d'office cède la place à ceux de la sauvegarde.
-        var profilVierge = Profils is [var seul] && _envies.Count + _activites.Count + _humeurs.Count == 0
+        var neuf = _envies.Count + _activites.Count + _humeurs.Count == 0;
+        var profilVierge = Profils is [var seul] && neuf
             && profils.Any(p => !p.Supprimee) && profils.All(p => p.Id != seul.Id) ? seul : null;
 
         Fusionner(_profils, profils);
@@ -322,6 +403,8 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
 
         if (Profils.Count == 0) await Enregistrer([Dater(new Profil { Nom = "Moi" })]);
         if (!_profils.TryGetValue(Reglages.ProfilActif, out var actif) || actif.Supprimee) await ChangerDeProfil(Profils[0]);
+        // Rempli par ce fichier, l'appareil n'a rien de plus que lui.
+        if (neuf && lue.ExporteLe != default && lue.ExporteLe <= Maintenant) await Regler(Reglages with { DerniereSauvegardeLe = lue.ExporteLe });
         return new ResultatImport(ajoutees, misesAJour, inchangees);
     }
 

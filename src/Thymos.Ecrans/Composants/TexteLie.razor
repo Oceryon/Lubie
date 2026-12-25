@@ -1,0 +1,10 @@
+@* Une note, avec ses liens ouvrables. *@
+@foreach (var m in Textes.Decouper(Texte))
+{
+    if (m.Lien is null) { @m.Texte }
+    else { <a href="@m.Lien" target="_blank" rel="noopener noreferrer">@m.Texte</a> }
+}
+
+@code {
+    [Parameter, EditorRequired] public string Texte { get; set; } = "";
+}

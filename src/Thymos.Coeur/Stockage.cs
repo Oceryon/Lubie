@@ -22,13 +22,13 @@ public sealed record Sauvegarde
     public const string FormatAttendu = "thymos";
     public const int VersionConnue = 1;
 
-    public string Format { get; init; } = "";
-    public int Version { get; init; }
-    public DateTimeOffset ExporteLe { get; init; }
-    public List<Profil> Profils { get; init; } = [];
-    public List<Envie> Envies { get; init; } = [];
-    public List<Activite> Activites { get; init; } = [];
-    public List<Humeur> Humeurs { get; init; } = [];
+    public string Format { get; set; } = "";
+    public int Version { get; set; }
+    public DateTimeOffset ExporteLe { get; set; }
+    public List<Profil> Profils { get; set; } = [];
+    public List<Envie> Envies { get; set; } = [];
+    public List<Activite> Activites { get; set; } = [];
+    public List<Humeur> Humeurs { get; set; } = [];
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]

@@ -13,5 +13,15 @@
     { "src": "icone-192.png", "type": "image/png", "sizes": "192x192" },
     { "src": "icone-512.png", "type": "image/png", "sizes": "512x512" },
     { "src": "icone-masque-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
-  ]
+  ],
+  "shortcuts": [
+    { "name": "Nouvelle envie", "url": "./envies#nouvelle", "icons": [{ "src": "icone-192.png", "type": "image/png", "sizes": "192x192" }] },
+    { "name": "Journal", "url": "./journal", "icons": [{ "src": "icone-192.png", "type": "image/png", "sizes": "192x192" }] }
+  ],
+  "share_target": {
+    "action": "./partage",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": { "title": "sujet", "text": "texte", "url": "lien" }
+  }
 }

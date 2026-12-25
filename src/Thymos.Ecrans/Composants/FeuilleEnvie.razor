@@ -53,10 +53,11 @@
     private Envie _depart = new();
     private bool _nouvelle;
 
-    public void Ouvrir(Envie? envie, string titre = "")
+    /// <summary>Une envie inconnue du carnet, comme un texte partagé, s'ouvre en nouvelle envie déjà remplie.</summary>
+    public void Ouvrir(Envie? envie)
     {
-        _nouvelle = envie is null;
-        _depart = envie ?? new Envie { Titre = titre };
+        _depart = envie ?? new Envie();
+        _nouvelle = Carnet.Envie(_depart.Id) is null;
         _envie = new Brouillon
         {
             Titre = _depart.Titre, Note = _depart.Note, Categorie = _depart.Categorie, Minutes = _depart.Minutes, Effort = _depart.Effort,

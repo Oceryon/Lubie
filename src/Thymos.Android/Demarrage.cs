@@ -26,7 +26,13 @@ public static class Demarrage
 
 public sealed class Appli : Application
 {
-    protected override Window CreateWindow(IActivationState? activationState) => new(new PagePrincipale()) { Title = "Thymos" };
+    protected override Window CreateWindow(IActivationState? activationState)
+    {
+        var fenetre = new Window(new PagePrincipale()) { Title = "Thymos" };
+        // Rouvert le lendemain, le téléphone montrerait sinon les idées de la veille.
+        fenetre.Resumed += (_, _) => IPlatformApplication.Current?.Services.GetRequiredService<Carnet>().Rafraichir();
+        return fenetre;
+    }
 }
 
 /// <summary>Une seule page, qui montre les mêmes écrans que la version web.</summary>

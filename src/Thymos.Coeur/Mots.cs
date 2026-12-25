@@ -68,5 +68,7 @@ public static class Mots
         _ => Majuscule(jour.ToString("dddd d MMMM yyyy", Francais)),
     };
 
+    public static string Compte(int nombre, string un, string plusieurs) => $"{nombre} {(nombre > 1 ? plusieurs : un)}";
+
     public static string Majuscule(string texte) => char.ToUpper(texte[0], Francais) + texte[1..];
 }

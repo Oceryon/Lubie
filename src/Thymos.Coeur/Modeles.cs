@@ -15,74 +15,79 @@ public enum Theme { Auto, Clair, Sombre }
 /// <summary>
 /// Ce que toute donnée porte. L'identifiant unique, la date de modification et la marque de suppression
 /// permettent de fusionner deux copies du carnet sans serveur : c'est le socle du futur partage.
+/// Les champs sont en « set », jamais en « init » : sinon la lecture du JSON remplace par zéro la valeur par défaut
+/// d'un champ absent. Le reste du code ne les modifie pas, il copie avec « with ».
 /// </summary>
 public abstract record Fiche
 {
-    public string Id { get; init; } = Guid.NewGuid().ToString("N");
-    public DateTimeOffset CreeLe { get; init; }
-    public DateTimeOffset ModifieLe { get; init; }
-    public bool Supprimee { get; init; }
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public DateTimeOffset CreeLe { get; set; }
+    public DateTimeOffset ModifieLe { get; set; }
+    public bool Supprimee { get; set; }
 }
 
 /// <summary>Une donnée qui appartient à quelqu'un.</summary>
 public abstract record FicheDeProfil : Fiche
 {
-    public string ProfilId { get; init; } = "";
+    public string ProfilId { get; set; } = "";
 }
 
 public sealed record Profil : Fiche
 {
-    public string Nom { get; init; } = "";
+    public string Nom { get; set; } = "";
 }
 
 public sealed record Envie : FicheDeProfil
 {
-    public string Titre { get; init; } = "";
-    public string Note { get; init; } = "";
-    public Categorie Categorie { get; init; } = Categorie.Decouvrir;
-    public int Minutes { get; init; } = 60;
+    public string Titre { get; set; } = "";
+    public string Note { get; set; } = "";
+    public Categorie Categorie { get; set; } = Categorie.Decouvrir;
+    public int Minutes { get; set; } = 60;
     /// <summary>Énergie demandée, de 1 (presque rien) à 3 (beaucoup).</summary>
-    public int Effort { get; init; } = 2;
+    public int Effort { get; set; } = 2;
     /// <summary>À quel point on en a envie, de 1 à 3.</summary>
-    public int Ardeur { get; init; } = 2;
-    public Lieu Lieu { get; init; }
-    public Compagnie Compagnie { get; init; }
-    public Cout Cout { get; init; }
+    public int Ardeur { get; set; } = 2;
+    public Lieu Lieu { get; set; }
+    public Compagnie Compagnie { get; set; }
+    public Cout Cout { get; set; }
     /// <summary>Faux pour une envie qu'on ne fait qu'une fois : elle quitte la réserve une fois réalisée.</summary>
-    public bool Renouvelable { get; init; } = true;
-    public bool Realisee { get; init; }
+    public bool Renouvelable { get; set; } = true;
+    public bool Realisee { get; set; }
     /// <summary>« Pas aujourd'hui » : l'envie n'est plus proposée avant cette date.</summary>
-    public DateTimeOffset? ReporteeJusquA { get; init; }
+    public DateTimeOffset? ReporteeJusquA { get; set; }
 }
 
 public sealed record Activite : FicheDeProfil
 {
-    public string? EnvieId { get; init; }
-    public string Titre { get; init; } = "";
-    public string Note { get; init; } = "";
-    public Categorie Categorie { get; init; } = Categorie.Decouvrir;
-    public Etat Etat { get; init; }
-    public DateOnly? PrevueLe { get; init; }
-    public DateTimeOffset? DebutLe { get; init; }
-    public DateTimeOffset? FinLe { get; init; }
-    public int? HumeurAvant { get; init; }
-    public int? HumeurApres { get; init; }
+    public string? EnvieId { get; set; }
+    public string Titre { get; set; } = "";
+    public string Note { get; set; } = "";
+    public Categorie Categorie { get; set; } = Categorie.Decouvrir;
+    public Etat Etat { get; set; }
+    public DateOnly? PrevueLe { get; set; }
+    public DateTimeOffset? DebutLe { get; set; }
+    public DateTimeOffset? FinLe { get; set; }
+    public int? HumeurAvant { get; set; }
+    public int? HumeurApres { get; set; }
 }
 
 public sealed record Humeur : FicheDeProfil
 {
-    public DateTimeOffset Le { get; init; }
+    public DateTimeOffset Le { get; set; }
     /// <summary>De 1 (au plus bas) à 5 (au plus haut).</summary>
-    public int Niveau { get; init; } = 3;
+    public int Niveau { get; set; } = 3;
     /// <summary>De 1 à 3 ; absente quand l'humeur est relevée après une activité.</summary>
-    public int? Energie { get; init; }
-    public string Note { get; init; } = "";
-    public string? ActiviteId { get; init; }
+    public int? Energie { get; set; }
+    public string Note { get; set; } = "";
+    public string? ActiviteId { get; set; }
 }
 
 /// <summary>Propre à l'appareil : ni exporté, ni partagé.</summary>
 public sealed record Reglages
 {
-    public string ProfilActif { get; init; } = "";
-    public Theme Theme { get; init; }
+    public string ProfilActif { get; set; } = "";
+    public Theme Theme { get; set; }
+    /// <summary>Le dernier fichier de sauvegarde remis, ou celui qui a servi à remplir cet appareil.</summary>
+    public DateTimeOffset? DerniereSauvegardeLe { get; set; }
+    public DateTimeOffset? RappelReporteJusquA { get; set; }
 }

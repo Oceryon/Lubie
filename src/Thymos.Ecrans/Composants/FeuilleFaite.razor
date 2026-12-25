@@ -1,0 +1,56 @@
+@inherits Ecran
+@* Corriger une activité déjà faite. *@
+<Feuille @ref="_feuille" Titre="Modifier l'activité">
+    <form @onsubmit="Garder">
+        <label class="champ">Quoi ?<input type="text" maxlength="120" required autocomplete="off" @bind="_titre" /></label>
+        <Ciel Question="Comment ça allait après ?" Petit Niveau="_niveau" NiveauChanged="n => _niveau = n" />
+        @if (_niveau is not null)
+        {
+            <button type="button" class="lien" @onclick="() => _niveau = null">Retirer cette humeur</button>
+        }
+        <label class="champ">Un mot, si tu veux
+            <textarea rows="3" maxlength="2000" @bind="_note"></textarea>
+        </label>
+        <label class="champ">Jour<input type="date" required max="@Iso(Carnet.Aujourdhui)" @bind="_jour" /></label>
+        <label class="champ">Genre
+            <select @bind="_genre">
+                @foreach (var c in Enum.GetValues<Categorie>()) { <option value="@c">@Mots.Nom(c)</option> }
+            </select>
+        </label>
+        <div class="actions">
+            <button type="submit" class="fort">Enregistrer</button>
+            <button type="button" class="danger" @onclick="Jeter">Supprimer</button>
+        </div>
+    </form>
+</Feuille>
+
+@code {
+    private Feuille _feuille = null!;
+    private Activite _depart = new();
+    private string _titre = "", _note = "";
+    private int? _niveau;
+    private DateOnly _jour;
+    private Categorie _genre;
+
+    public void Ouvrir(Activite activite)
+    {
+        (_depart, _titre, _note, _niveau, _genre) = (activite, activite.Titre, activite.Note, activite.HumeurApres, activite.Categorie);
+        _jour = Carnet.JourDe(activite.FinLe ?? activite.CreeLe);
+        _feuille.Ouvrir();
+        StateHasChanged();
+    }
+
+    private async Task Garder()
+    {
+        if (string.IsNullOrWhiteSpace(_titre)) return;
+        await Carnet.Corriger(_depart with { Titre = _titre, Note = _note, HumeurApres = _niveau, Categorie = _genre }, _jour);
+        await _feuille.Fermer();
+        Messages.Dire("Activité corrigée");
+    }
+
+    private async Task Jeter()
+    {
+        await _feuille.Fermer();
+        await Supprimer(_depart, "Activité supprimée");
+    }
+}

@@ -1,6 +1,8 @@
 """Se sert de Thymos sur un Android branché ou simulé, comme le ferait quelqu'un.
 
-    python outils/essai-android.py Thymos.apk dossier-des-captures
+    python outils/essai-android.py Thymos.apk dossier-des-captures [version-precedente.apk]
+
+Avec la version précédente, il vérifie d'abord que la mise à jour garde le carnet.
 """
 import re
 import subprocess
@@ -11,6 +13,7 @@ from pathlib import Path
 
 APPLI = "io.github.oceryon.thymos"
 apk, captures = sys.argv[1], Path(sys.argv[2])
+precedente = sys.argv[3] if len(sys.argv) > 3 else None
 captures.mkdir(parents=True, exist_ok=True)
 
 
@@ -67,7 +70,30 @@ def capturer(nom):
 
 
 def lancer():
-    adb("shell", "am", "start", "-W", "-n", adb("shell", "cmd", "package", "resolve-activity", "--brief", APPLI).split()[-1])
+    adb("shell", "am", "start", "-W", "-n", activite())
+
+
+def activite():
+    return adb("shell", "cmd", "package", "resolve-activity", "--brief", APPLI).split()[-1]
+
+
+def envoyer(action, *reste):
+    """Un message comme en envoient les autres applis et le menu de l'icône."""
+    adb("shell", "am", "start", "-W", "-a", action, "-n", activite(), *reste)
+
+
+def choisir_le_fichier(nom):
+    """Dans le sélecteur d'Android, dont les mots sont en anglais sur le simulateur."""
+    time.sleep(3)
+    for _ in range(4):
+        textes = [t for t, _, _ in ecran()]
+        if any(nom in t for t in textes):
+            return toucher(nom)
+        if "Show roots" in textes:
+            toucher("Show roots")
+            toucher("Downloads")
+        time.sleep(2)
+    attendre(nom, 5)
 
 
 def dire(texte):
@@ -75,6 +101,25 @@ def dire(texte):
 
 
 try:
+    if precedente:
+        adb("install", "-r", precedente)
+        lancer()
+        attendre("Comment ça va ?", 90)
+        toucher("Piocher des idées")
+        toucher("Marcher sans but")
+        toucher("Ajouter 1 idée")
+        toucher("Pas terrible")
+        adb("install", "-r", apk)
+        lancer()
+        attendre("Comment ça va ?", 60)
+        toucher("Envies")
+        attendre("Marcher sans but")
+        toucher("Bilan")
+        toucher("Ouvrir le journal")
+        attendre("Pas terrible")
+        dire("La mise à jour garde le carnet de la version précédente")
+        adb("uninstall", APPLI)
+
     adb("install", "-r", apk)
     adb("logcat", "-c")
     lancer()
@@ -137,6 +182,50 @@ try:
     capturer("6-partage")
     assert APPLI not in adb("shell", "dumpsys", "window").split("mCurrentFocus")[1].splitlines()[0], "le menu de partage ne s'est pas ouvert"
     dire("La sauvegarde se partage")
+    adb("shell", "input", "keyevent", "BACK")
+    adb("shell", "cmd", "uimode", "night", "no")
+
+    # Un texte partagé, l'appli fermée puis ouverte.
+    for depart, texte in (("fermée", "Visiter le phare https://exemple.fr/phare"), ("ouverte", "Apprendre le ukulele")):
+        if depart == "fermée":
+            adb("shell", "am", "force-stop", APPLI)
+        envoyer("android.intent.action.SEND", "-t", "text/plain", "--es", "android.intent.extra.TEXT", f"'{texte}'")
+        attendre("Nouvelle envie", 60)
+        attendre(texte.split(" http")[0])
+        capturer(f"7-partage-recu-{depart}")
+        adb("shell", "input", "keyevent", "BACK")
+        time.sleep(1)
+        absent("Nouvelle envie")
+        attendre("J'ai envie de...")
+    dire("Un texte partagé devient une envie, appli fermée ou ouverte")
+
+    raccourcis = adb("shell", "dumpsys", "shortcut")
+    assert "Nouvelle envie" in raccourcis and "envies#nouvelle" in raccourcis, "les raccourcis de l'icône manquent"
+    envoyer("io.github.oceryon.thymos.RACCOURCI", "--es", "adresse", "journal")
+    attendre("Ajouter un moment passé")
+    envoyer("io.github.oceryon.thymos.RACCOURCI", "--es", "adresse", "reglages")
+    time.sleep(2)
+    attendre("Ajouter un moment passé")
+    dire("Les raccourcis mènent où il faut, et nulle part ailleurs")
+
+    # Reprendre une sauvegarde dans une appli vide.
+    adb("shell", "pm", "clear", APPLI)
+    adb("push", str(Path(__file__).parent.parent / "publication" / "demo.json"), "/sdcard/Download/thymos-demo.json")
+    adb("shell", "content", "call", "--method", "scan_volume", "--uri", "content://media", "--arg", "external_primary")
+    lancer()
+    attendre("Comment ça va ?", 60)
+    toucher("Réglages")
+    adb("shell", "input", "swipe", "500", "1500", "500", "700", "400")
+    toucher("Reprendre une sauvegarde")
+    choisir_le_fichier("thymos-demo.json")
+    attendre("Sauvegarde reprise")
+    capturer("8-reprise")
+    toucher("Envies")
+    attendre("Appeler Sami")
+    toucher("Bilan")
+    toucher("Ouvrir le journal")
+    capturer("9-journal")
+    dire("Une sauvegarde se reprend dans une appli neuve")
 except BaseException:
     capturer("echec")
     raise

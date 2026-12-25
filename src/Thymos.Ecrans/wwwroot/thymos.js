@@ -1,4 +1,4 @@
-// Ce que Blazor ne sait pas faire seul : les fenêtres modales, le bouton retour, le thème.
+// Ce que Blazor ne sait pas faire seul : les fenêtres modales, le bouton retour, le retour dans l'appli, le thème.
 
 const ouvertes = [];
 
@@ -28,11 +28,35 @@ export function ouvrir(dialogue, cote) {
 export async function fermer(dialogue) {
     if (!retirer(dialogue)) return;
     dialogue.close();
-    await new Promise(fini => {
+    await reculer(1);
+}
+
+function reculer(pas) {
+    return new Promise(fini => {
         window.addEventListener('popstate', fini, { once: true });
         setTimeout(fini, 400);
-        history.back();
+        history.go(-pas);
     });
+}
+
+// Avant d'aller ailleurs sur demande extérieure : une feuille oubliée fausserait le bouton retour.
+export async function toutFermer() {
+    const feuilles = ouvertes.splice(0);
+    if (!feuilles.length) return;
+    for (const { dialogue, cote } of feuilles) {
+        dialogue.close();
+        cote.invokeMethodAsync('Fermee');
+    }
+    await reculer(feuilles.length);
+}
+
+export function suivreLeRetour(cote) {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cote.invokeMethodAsync('Revenue'); });
+}
+
+// Après le tour de Blazor, qui ramène en haut toute page nouvelle.
+export function montrer(id) {
+    requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' })));
 }
 
 export function theme(nom) {
