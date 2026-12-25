@@ -194,10 +194,20 @@ try:
         attendre("Nouvelle envie", 60)
         attendre(texte.split(" http")[0])
         capturer(f"7-partage-recu-{depart}")
-        adb("shell", "input", "keyevent", "BACK")
-        time.sleep(1)
-        absent("Nouvelle envie")
-        attendre("J'ai envie de...")
+        toucher("30 min")
+        if depart == "fermée":
+            # Sans avoir rien touché, retour rendrait la main à l'appli d'où vient le texte.
+            adb("shell", "input", "keyevent", "BACK")
+            time.sleep(1)
+            absent("Nouvelle envie")
+            attendre("J'ai envie de...")
+        else:
+            for _ in range(3):
+                adb("shell", "input", "swipe", "500", "1700", "500", "500", "300")
+            toucher("Enregistrer")
+            attendre("Envie enregistrée")
+            absent("Nouvelle envie")
+            attendre(texte)
     dire("Un texte partagé devient une envie, appli fermée ou ouverte")
 
     raccourcis = adb("shell", "dumpsys", "shortcut")
