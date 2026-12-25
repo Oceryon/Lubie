@@ -43,6 +43,9 @@ jobs:
           "$outils/apksigner" verify --print-certs Thymos.apk
           "$outils/aapt2" dump badging Thymos.apk | grep -E "^package|dkVersion|native-code"
           "$outils/aapt2" dump permissions Thymos.apk | tee permissions.txt
+          "$outils/aapt2" dump xmltree --file AndroidManifest.xml Thymos.apk > manifeste.txt
+          grep -q "InitializationProvider" manifeste.txt
+          ! grep -q "EmojiCompatInitializer" manifeste.txt
           # La promesse faite dans l'appli : pas d'accès à Internet.
           ! grep -q "android.permission.INTERNET" permissions.txt
           ls -l Thymos.apk

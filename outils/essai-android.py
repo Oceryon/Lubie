@@ -144,5 +144,7 @@ finally:
     journal = adb("logcat", "-d")
     (captures / "journal.txt").write_text(journal, encoding="utf-8")
 
-assert "FATAL EXCEPTION" not in journal, "l'appli a planté, voir journal.txt"
+# Un plantage d'un autre programme du simulateur ne compte pas.
+assert f"Process: {APPLI}" not in journal, "l'appli a planté, voir journal.txt"
+assert "depends on provider com.google" not in "".join(l for l in journal.splitlines() if APPLI in l), "l'appli dépend encore des services Google"
 dire("Tout a marché")
