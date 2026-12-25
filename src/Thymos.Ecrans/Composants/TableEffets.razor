@@ -1,0 +1,23 @@
+@if (Effets.Count > 0)
+{
+    <table class="effets">
+        <caption>@Titre</caption>
+        <thead><tr><th scope="col">@Quoi</th><th scope="col">Humeur montée</th><th scope="col">En moyenne</th></tr></thead>
+        <tbody>
+            @foreach (var e in Effets)
+            {
+                <tr>
+                    <th scope="row">@e.Nom</th>
+                    <td>@e.Effet.Hausses fois sur @e.Effet.Fois</td>
+                    <td class="nombre">@e.Effet.Moyenne.ToString("+0.0;-0.0;0", Mots.Francais)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Titre { get; set; } = "";
+    [Parameter, EditorRequired] public string Quoi { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<EffetNomme> Effets { get; set; } = [];
+}

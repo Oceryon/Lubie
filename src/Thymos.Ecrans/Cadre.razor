@@ -1,0 +1,71 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject Carnet Carnet
+@inject Messages Messages
+@inject Script Script
+@inject IAppareil Appareil
+
+@if (_erreur is not null)
+{
+    <main class="page">
+        <header class="tete"><h1>Le carnet ne s'ouvre pas</h1></header>
+        <p>Thymos n'a pas pu lire ses données sur cet appareil. En navigation privée, certains navigateurs l'interdisent.</p>
+        <p class="discret">@_erreur</p>
+    </main>
+}
+else if (_ouvert)
+{
+    <main class="page">@Body</main>
+    <nav class="barre" aria-label="Écrans">
+        <NavLink href="" Match="NavLinkMatch.All"><Icone Nom="soleil" /><span>Maintenant</span></NavLink>
+        <NavLink href="envies"><Icone Nom="etincelle" /><span>Envies</span></NavLink>
+        <NavLink href="activites"><Icone Nom="agenda" /><span>Activités</span></NavLink>
+        <NavLink href="bilan"><Icone Nom="courbe" /><span>Bilan</span></NavLink>
+    </nav>
+}
+<div class="message-zone" role="status" aria-live="polite">
+    @if (Messages.Texte is not null)
+    {
+        <div class="message">
+            <span>@Messages.Texte</span>
+            @if (Messages.Action is not null)
+            {
+                <button type="button" @onclick="Messages.Faire">@Messages.Action</button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private bool _ouvert;
+    private string? _erreur;
+    private Theme? _theme;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Carnet.Change += Redessiner;
+        Messages.Change += Redessiner;
+        try
+        {
+            await Carnet.Ouvrir();
+            _ouvert = true;
+        }
+        catch (Exception e) { _erreur = e.Message; }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool premier)
+    {
+        if (!_ouvert || _theme == Carnet.Reglages.Theme) return;
+        _theme = Carnet.Reglages.Theme;
+        Appareil.SuivreLeTheme(_theme.Value);
+        await Script.Appeler("theme", _theme.Value.ToString().ToLowerInvariant());
+    }
+
+    private void Redessiner() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Carnet.Change -= Redessiner;
+        Messages.Change -= Redessiner;
+    }
+}

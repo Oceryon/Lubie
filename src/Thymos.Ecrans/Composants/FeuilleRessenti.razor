@@ -1,0 +1,36 @@
+@inherits Ecran
+<Feuille @ref="_feuille" Titre="@(_activite?.Titre ?? "")">
+    <Ciel Question="Et maintenant, comment ça va ?" Petit Niveau="_niveau" NiveauChanged="n => _niveau = n" />
+    <label class="champ">Un mot, si tu veux
+        <textarea rows="2" maxlength="2000" @bind="_note"></textarea>
+    </label>
+    <div class="actions">
+        <button type="button" class="fort" @onclick="Finir">@(_niveau is null ? "Terminer sans noter" : "Terminer")</button>
+    </div>
+</Feuille>
+
+@code {
+    private Feuille _feuille = null!;
+    private Activite? _activite;
+    private int? _niveau;
+    private string _note = "";
+
+    public void Ouvrir(Activite activite)
+    {
+        (_activite, _niveau, _note) = (activite, null, "");
+        _feuille.Ouvrir();
+        StateHasChanged();
+    }
+
+    private async Task Finir()
+    {
+        if (_activite is null) return;
+        await Carnet.Terminer(_activite, _niveau, _note);
+        await _feuille.Fermer();
+        Messages.Dire((_niveau - _activite.HumeurAvant) switch
+        {
+            > 0 => "Noté. Ton humeur est montée.",
+            _ => "Noté.",
+        });
+    }
+}

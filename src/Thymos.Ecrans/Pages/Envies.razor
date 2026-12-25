@@ -1,0 +1,81 @@
+@page "/envies"
+@inherits Ecran
+
+<PageTitle>Envies - Thymos</PageTitle>
+<Tete Titre="Envies" />
+
+<form class="ajout" @onsubmit="Ajouter">
+    <input type="text" maxlength="120" placeholder="J'ai envie de..." aria-label="Nouvelle envie" autocomplete="off" @bind="_titre" @bind:event="oninput" />
+    <button type="submit" class="fort" disabled="@string.IsNullOrWhiteSpace(_titre)">Ajouter</button>
+</form>
+
+@{
+    var envies = Carnet.Envies;
+    var actives = envies.Where(e => !e.Realisee).ToList();
+    var genres = actives.Select(e => e.Categorie).Distinct().Order().ToList();
+    var montrees = actives.Where(e => _genre is null || e.Categorie == _genre).ToList();
+    var realisees = envies.Where(e => e.Realisee).ToList();
+}
+
+@if (actives.Count == 0)
+{
+    <div class="vide"><p>Une envie n'engage à rien : note-la, elle attendra le bon moment.</p></div>
+}
+else if (genres.Count > 1)
+{
+    <Choix T="Categorie?" Libelle="Genre" Options="@([(null, "Toutes"), .. genres.Select(g => ((Categorie?)g, Mots.Nom(g)))])" @bind-Valeur="_genre" />
+}
+
+<ul class="liste">
+    @foreach (var e in montrees)
+    {
+        <li @key="e.Id">
+            <button type="button" class="ligne" @onclick="() => _fiche.Ouvrir(e)">
+                <span><strong>@e.Titre</strong><small>@Listes.Resume(e)</small></span>
+                @if (e.Ardeur == 3) { <span class="marque">Très envie</span> }
+            </button>
+        </li>
+    }
+</ul>
+<button type="button" class="large" @onclick="() => _idees.Ouvrir()">Piocher des idées</button>
+
+@if (realisees.Count > 0)
+{
+    <details class="filtres">
+        <summary>Réalisées (@realisees.Count)</summary>
+        <ul class="liste">
+            @foreach (var e in realisees)
+            {
+                <li class="ligne" @key="e.Id"><strong>@e.Titre</strong><button type="button" @onclick="() => Carnet.Enregistrer(e with { Realisee = false })">Remettre</button></li>
+            }
+        </ul>
+    </details>
+}
+
+<FeuilleEnvie @ref="_fiche" />
+<FeuilleIdees @ref="_idees" />
+
+@code {
+    private FeuilleEnvie _fiche = null!;
+    private FeuilleIdees _idees = null!;
+    private string _titre = "";
+    private Categorie? _genre;
+
+    protected override void OnParametersSet()
+    {
+        if (_genre is { } g && Carnet.Envies.All(e => e.Realisee || e.Categorie != g)) _genre = null;
+    }
+
+    /// <summary>Un nom suffit ; le reste se précise après, si on veut.</summary>
+    private async Task Ajouter()
+    {
+        if (string.IsNullOrWhiteSpace(_titre)) return;
+        var envie = await Carnet.Enregistrer(new Envie { Titre = _titre });
+        (_titre, _genre) = ("", null);
+        Messages.Dire("Envie notée", "Préciser", () =>
+        {
+            _fiche.Ouvrir(Carnet.Envie(envie.Id) ?? envie);
+            return Task.CompletedTask;
+        });
+    }
+}

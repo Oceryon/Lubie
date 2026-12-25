@@ -1,0 +1,50 @@
+# Essais à chaque changement ; sur main, la version web est ensuite mise en ligne.
+name: Essais et site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  essais:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Essayer le cœur
+        run: dotnet test tests/Thymos.Tests --nologo
+      - name: Publier la version web
+        run: python3 outils/publier-web.py --base "/${GITHUB_REPOSITORY#*/}/"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        with:
+          path: publication/web
+          include-hidden-files: true
+
+  site:
+    needs: essais
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.mise_en_ligne.outputs.page_url }}
+    steps:
+      - id: mise_en_ligne
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

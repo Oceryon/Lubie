@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aucune permission, pas même Internet : Thymos ne peut rien envoyer.
+     allowBackup à faux : sans cela, Android copierait les humeurs dans le compte Google. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/rien_ne_sort"
+               android:icon="@mipmap/icone" android:roundIcon="@mipmap/icone_round" android:supportsRtl="true" />
+</manifest>

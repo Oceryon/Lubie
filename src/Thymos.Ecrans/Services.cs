@@ -1,0 +1,115 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
+using Thymos.Coeur;
+
+namespace Thymos.Ecrans;
+
+/// <summary>Ce qui change entre le navigateur et le téléphone.</summary>
+public interface IAppareil
+{
+    /// <summary>Où dorment les données, dit à la personne.</summary>
+    string OuSontLesDonnees { get; }
+    /// <summary>Remet un fichier à la personne : téléchargement ou menu de partage.</summary>
+    Task Remettre(string nom, string contenu);
+    /// <summary>Accorde ce qui entoure la page, barres du téléphone comprises.</summary>
+    void SuivreLeTheme(Theme theme) { }
+}
+
+/// <summary>Le petit message du bas, avec de quoi revenir en arrière.</summary>
+public sealed class Messages
+{
+    private int _numero;
+
+    public event Action? Change;
+    public string? Texte { get; private set; }
+    public string? Action { get; private set; }
+    private Func<Task>? _faire;
+
+    public void Dire(string texte, string? action = null, Func<Task>? faire = null)
+    {
+        (Texte, Action, _faire) = (texte, action, faire);
+        _ = Oublier(++_numero, action is null ? 3500 : 7000);
+        Change?.Invoke();
+    }
+
+    public async Task Faire()
+    {
+        var faire = _faire;
+        Fermer();
+        if (faire is not null) await faire();
+    }
+
+    public void Fermer()
+    {
+        _numero++;
+        (Texte, Action, _faire) = (null, null, null);
+        Change?.Invoke();
+    }
+
+    private async Task Oublier(int numero, int delai)
+    {
+        await Task.Delay(delai);
+        if (numero == _numero) Fermer();
+    }
+}
+
+/// <summary>Les choix de l'écran « Maintenant », gardés tant que l'appli est ouverte.</summary>
+public sealed class Moment
+{
+    public int Minutes { get; set; } = 60;
+    public Lieu Lieu { get; set; }
+    public Compagnie Compagnie { get; set; }
+    public bool Gratuit { get; set; }
+    public HashSet<string> DejaVues { get; } = [];
+}
+
+/// <summary>Le pont vers thymos.js.</summary>
+public sealed class Script(IJSRuntime js) : IAsyncDisposable
+{
+    private Task<IJSObjectReference>? _module;
+    private Task<IJSObjectReference> Module => _module ??= js.InvokeAsync<IJSObjectReference>("import", "./_content/Thymos.Ecrans/thymos.js").AsTask();
+
+    public async Task Appeler(string fonction, params object?[] arguments) => await (await Module).InvokeVoidAsync(fonction, arguments);
+
+    public async ValueTask DisposeAsync()
+    {
+        try { if (_module is not null) await (await _module).DisposeAsync(); }
+        catch (JSDisconnectedException) { }
+    }
+}
+
+/// <summary>Un écran qui se redessine quand le carnet change.</summary>
+public abstract class Ecran : ComponentBase, IDisposable
+{
+    [Inject] protected Carnet Carnet { get; set; } = null!;
+    [Inject] protected Messages Messages { get; set; } = null!;
+
+    protected override void OnInitialized() => Carnet.Change += Redessiner;
+
+    private void Redessiner() => InvokeAsync(StateHasChanged);
+
+    public virtual void Dispose()
+    {
+        Carnet.Change -= Redessiner;
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>Supprime tout de suite et propose de revenir en arrière.</summary>
+    protected async Task Supprimer(FicheDeProfil fiche, string message)
+    {
+        var annuler = await Carnet.Supprimer(fiche);
+        Messages.Dire(message, "Annuler", annuler);
+    }
+}
+
+public static class Installation
+{
+    /// <summary>Tout ce que les écrans attendent ; l'hôte ajoute son IStockage et son IAppareil.</summary>
+    public static IServiceCollection AjouterThymos(this IServiceCollection services) => services
+        .AddSingleton(TimeProvider.System)
+        .AddScoped<Carnet>()
+        .AddScoped<Messages>()
+        .AddScoped<Moment>()
+        .AddScoped<Script>();
+}

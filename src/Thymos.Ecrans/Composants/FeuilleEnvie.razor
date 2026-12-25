@@ -1,0 +1,86 @@
+@inherits Ecran
+<Feuille @ref="_feuille" Titre="@(_nouvelle ? "Nouvelle envie" : "Modifier l'envie")">
+    <form @onsubmit="Garder">
+        <label class="champ">De quoi as-tu envie ?
+            <input type="text" maxlength="120" required autocomplete="off" @bind="_envie.Titre" />
+        </label>
+        <Choix Libelle="Combien de temps ?" Options="Listes.Temps" @bind-Valeur="_envie.Minutes" />
+        <Choix Libelle="Quel effort ?" Options="Listes.Efforts" @bind-Valeur="_envie.Effort" />
+        <Choix Libelle="En as-tu très envie ?" Options="Listes.Ardeurs" @bind-Valeur="_envie.Ardeur" />
+        <Choix Libelle="Où ?" Options="Listes.Lieux" @bind-Valeur="_envie.Lieu" />
+        <Choix Libelle="Avec qui ?" Options="Listes.Compagnies" @bind-Valeur="_envie.Compagnie" />
+        <Choix Libelle="Combien ça coûte ?" Options="Listes.Couts" @bind-Valeur="_envie.Cout" />
+        <label class="champ">Genre
+            <select @bind="_envie.Categorie">
+                @foreach (var c in Enum.GetValues<Categorie>())
+                {
+                    <option value="@c">@Mots.Nom(c)</option>
+                }
+            </select>
+        </label>
+        <label class="case"><input type="checkbox" @bind="_envie.Unique" /><span>Une seule fois : elle quitte la réserve une fois réalisée</span></label>
+        <label class="champ">Note
+            <textarea rows="3" maxlength="2000" @bind="_envie.Note"></textarea>
+        </label>
+        <div class="actions">
+            <button type="submit" class="fort">Enregistrer</button>
+            @if (!_nouvelle)
+            {
+                <button type="button" class="danger" @onclick="Jeter">Supprimer</button>
+            }
+        </div>
+    </form>
+</Feuille>
+
+@code {
+    /// <summary>La même envie, modifiable par le formulaire.</summary>
+    private sealed class Brouillon
+    {
+        public string Titre { get; set; } = "";
+        public string Note { get; set; } = "";
+        public Categorie Categorie { get; set; }
+        public int Minutes { get; set; }
+        public int Effort { get; set; }
+        public int Ardeur { get; set; }
+        public Lieu Lieu { get; set; }
+        public Compagnie Compagnie { get; set; }
+        public Cout Cout { get; set; }
+        public bool Unique { get; set; }
+    }
+
+    private Feuille _feuille = null!;
+    private Brouillon _envie = new();
+    private Envie _depart = new();
+    private bool _nouvelle;
+
+    public void Ouvrir(Envie? envie, string titre = "")
+    {
+        _nouvelle = envie is null;
+        _depart = envie ?? new Envie { Titre = titre };
+        _envie = new Brouillon
+        {
+            Titre = _depart.Titre, Note = _depart.Note, Categorie = _depart.Categorie, Minutes = _depart.Minutes, Effort = _depart.Effort,
+            Ardeur = _depart.Ardeur, Lieu = _depart.Lieu, Compagnie = _depart.Compagnie, Cout = _depart.Cout, Unique = !_depart.Renouvelable,
+        };
+        _feuille.Ouvrir();
+        StateHasChanged();
+    }
+
+    private async Task Garder()
+    {
+        if (string.IsNullOrWhiteSpace(_envie.Titre)) return;
+        await Carnet.Enregistrer((Carnet.Envie(_depart.Id) ?? _depart) with
+        {
+            Titre = _envie.Titre, Note = _envie.Note, Categorie = _envie.Categorie, Minutes = _envie.Minutes, Effort = _envie.Effort,
+            Ardeur = _envie.Ardeur, Lieu = _envie.Lieu, Compagnie = _envie.Compagnie, Cout = _envie.Cout, Renouvelable = !_envie.Unique,
+        });
+        await _feuille.Fermer();
+        Messages.Dire("Envie enregistrée");
+    }
+
+    private async Task Jeter()
+    {
+        await _feuille.Fermer();
+        if (Carnet.Envie(_depart.Id) is { } envie) await Supprimer(envie, "Envie supprimée");
+    }
+}

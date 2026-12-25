@@ -1,0 +1,13 @@
+@inherits Ecran
+<header class="tete">
+    <h1>@Titre</h1>
+    @if (Carnet.Profils.Count > 1)
+    {
+        <a class="profil-actif" href="reglages">@Carnet.ProfilActif.Nom</a>
+    }
+    <a class="rond" href="reglages" aria-label="Réglages"><Icone Nom="reglages" /></a>
+</header>
+
+@code {
+    [Parameter, EditorRequired] public string Titre { get; set; } = "";
+}

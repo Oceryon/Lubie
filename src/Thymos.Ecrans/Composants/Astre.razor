@@ -1,0 +1,13 @@
+@* L'humeur en petit : la hauteur du soleil au-dessus de l'horizon. *@
+<svg class="astre" viewBox="0 0 24 24" role="img" aria-label="@Mots.Humeur(Niveau)">
+    <defs><clipPath id="@_id"><rect width="24" height="18" /></clipPath></defs>
+    <circle class="astre-soleil" cx="12" cy="@(Hauteur(Niveau))" r="4.5" clip-path="url(#@_id)" />
+    <path class="astre-horizon" d="M2 18.75h20" />
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public int Niveau { get; set; }
+    private readonly string _id = "a" + Guid.NewGuid().ToString("N")[..8];
+
+    private static string Hauteur(int niveau) => niveau switch { 1 => "19.5", 2 => "17", 3 => "13.5", 4 => "9.5", _ => "5.5" };
+}

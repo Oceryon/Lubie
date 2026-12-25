@@ -1,0 +1,49 @@
+@inherits Ecran
+<Feuille @ref="_feuille" Titre="Piocher des idées">
+    <p class="discret">Choisis celles qui te parlent. Tu pourras tout modifier ensuite.</p>
+    @foreach (var genre in IdeesDeDepart.Toutes.Where(i => !_connues.Contains(i.Titre)).GroupBy(i => i.Categorie))
+    {
+        <fieldset class="idees">
+            <legend>@Mots.Nom(genre.Key)</legend>
+            @foreach (var idee in genre)
+            {
+                <label class="case">
+                    <input type="checkbox" checked="@_choisies.Contains(idee)" @onchange="e => Cocher(idee, e.Value is true)" />
+                    <span>@idee.Titre<small>@Listes.Resume(idee)</small></span>
+                </label>
+            }
+        </fieldset>
+    }
+    <div class="actions collees">
+        <button type="button" class="fort" disabled="@(_choisies.Count == 0)" @onclick="Ajouter">
+            @(_choisies.Count switch { 0 => "Ajouter à ma réserve", 1 => "Ajouter 1 idée", var n => $"Ajouter {n} idées" })
+        </button>
+    </div>
+</Feuille>
+
+@code {
+    private Feuille _feuille = null!;
+    private readonly HashSet<Envie> _choisies = [];
+    private HashSet<string> _connues = [];
+
+    public void Ouvrir()
+    {
+        _choisies.Clear();
+        _connues = Carnet.Envies.Select(e => e.Titre).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
+        _feuille.Ouvrir();
+        StateHasChanged();
+    }
+
+    private void Cocher(Envie idee, bool oui)
+    {
+        if (oui) _choisies.Add(idee);
+        else _choisies.Remove(idee);
+    }
+
+    private async Task Ajouter()
+    {
+        var nombre = await Carnet.Piocher(_choisies);
+        await _feuille.Fermer();
+        Messages.Dire(nombre == 1 ? "1 idée dans ta réserve" : $"{nombre} idées dans ta réserve");
+    }
+}

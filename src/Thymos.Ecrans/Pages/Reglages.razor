@@ -1,0 +1,127 @@
+@page "/reglages"
+@inherits Ecran
+@inject IAppareil Appareil
+
+<PageTitle>Réglages - Thymos</PageTitle>
+<header class="tete"><a class="rond" href="" aria-label="Retour à l'accueil"><Icone Nom="retour" /></a><h1>Réglages</h1></header>
+
+<section>
+    <h2>Profils</h2>
+    <p class="discret">Chacun a ses envies, ses humeurs et son bilan. Un profil n'est pas verrouillé : qui tient l'appareil peut tous les ouvrir.</p>
+    <ul class="liste">
+        @foreach (var p in Carnet.Profils)
+        {
+            <li class="ligne" @key="p.Id">
+                <strong>@p.Nom</strong>
+                @if (p.Id == Carnet.ProfilActif.Id) { <span class="marque">Actif</span> }
+                else { <button type="button" @onclick="() => Carnet.ChangerDeProfil(p)">Ouvrir</button> }
+                <button type="button" class="lien" @onclick="() => Modifier(p)">Modifier</button>
+            </li>
+        }
+    </ul>
+    <button type="button" class="large" @onclick="() => Modifier(null)">Ajouter un profil</button>
+</section>
+
+<section>
+    <h2>Apparence</h2>
+    <Choix T="Theme" Libelle="Thème" Options="@([(Theme.Auto, "Comme l'appareil"), (Theme.Clair, "Clair"), (Theme.Sombre, "Sombre")])"
+           Valeur="Carnet.Reglages.Theme" ValeurChanged="Carnet.ChangerDeTheme" />
+</section>
+
+<section>
+    <h2>Tes données</h2>
+    <p>@Appareil.OuSontLesDonnees Thymos n'envoie rien, à personne. Personne d'autre que toi n'en a donc de copie : garde une sauvegarde.</p>
+    <div class="actions">
+        <button type="button" class="fort" @onclick="Exporter">Faire une sauvegarde</button>
+        <label class="bouton">Reprendre une sauvegarde<InputFile OnChange="Importer" accept=".json,application/json" /></label>
+    </div>
+    <p class="discret">Le fichier contient tous les profils, en clair. Reprendre une sauvegarde complète le carnet : rien de plus récent n'est écrasé.</p>
+    @if (Carnet.LignesIllisibles > 0)
+    {
+        <p class="discret">@Carnet.LignesIllisibles donnée(s) viennent d'une autre version et n'ont pas pu être lues. Elles sont conservées.</p>
+    }
+    <button type="button" class="danger" @onclick="() => _effacer.Ouvrir()">Tout effacer</button>
+</section>
+
+<section>
+    <h2>À propos</h2>
+    <p>Thymos @Version. Chez Homère, le thymos est le siège des humeurs et des élans, ce qui pousse à agir.</p>
+    <p class="discret">Ce n'est pas un outil médical. Si tu vas mal, le <a href="tel:3114">3114</a> répond jour et nuit, gratuitement.</p>
+    <p class="discret">Logiciel libre sous licence GPL 3, code sur <a href="https://github.com/Oceryon/Thymos" target="_blank" rel="noopener">GitHub</a>.</p>
+</section>
+
+<Feuille @ref="_profil" Titre="@(_modifie is null ? "Nouveau profil" : "Modifier le profil")">
+    <form @onsubmit="GarderProfil">
+        <label class="champ">Nom<input type="text" maxlength="40" required autocomplete="off" @bind="_nom" /></label>
+        <div class="actions">
+            <button type="submit" class="fort">Enregistrer</button>
+            @if (_modifie is not null && Carnet.Profils.Count > 1)
+            {
+                <button type="button" class="danger" @onclick="SupprimerProfil">@(_confirme ? $"Oui, supprimer {_modifie.Nom}" : "Supprimer")</button>
+            }
+        </div>
+        @if (_confirme) { <p>Ses envies, ses humeurs et ses activités seront effacées. Il n'y a pas de retour en arrière.</p> }
+    </form>
+</Feuille>
+
+<Feuille @ref="_effacer" Titre="Tout effacer ?">
+    <p>Tous les profils, leurs envies, leurs humeurs et leurs activités disparaîtront de cet appareil. Il n'y a pas de retour en arrière, sauf si tu as une sauvegarde.</p>
+    <div class="actions">
+        <button type="button" class="danger" @onclick="ToutEffacer">Tout effacer</button>
+        <button type="button" @onclick="() => _effacer.Fermer()">Garder mes données</button>
+    </div>
+</Feuille>
+
+@code {
+    private const long TailleMaximum = 50 * 1024 * 1024;
+
+    private Feuille _profil = null!, _effacer = null!;
+    private Profil? _modifie;
+    private string _nom = "";
+    private bool _confirme;
+
+    private static string Version => typeof(Carnet).Assembly.GetName().Version?.ToString(3) ?? "";
+
+    private void Modifier(Profil? profil)
+    {
+        (_modifie, _nom, _confirme) = (profil, profil?.Nom ?? "", false);
+        _profil.Ouvrir();
+    }
+
+    private async Task GarderProfil()
+    {
+        if (string.IsNullOrWhiteSpace(_nom)) return;
+        if (_modifie is null) await Carnet.ChangerDeProfil(await Carnet.AjouterProfil(_nom));
+        else await Carnet.Renommer(_modifie, _nom);
+        await _profil.Fermer();
+    }
+
+    private async Task SupprimerProfil()
+    {
+        if (!_confirme) { _confirme = true; return; }
+        await Carnet.SupprimerProfil(_modifie!);
+        await _profil.Fermer();
+        Messages.Dire("Profil supprimé");
+    }
+
+    private Task Exporter() => Appareil.Remettre($"thymos-{Carnet.Aujourdhui:yyyy-MM-dd}.json", Carnet.Exporter());
+
+    private async Task Importer(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            using var lecteur = new StreamReader(e.File.OpenReadStream(TailleMaximum));
+            var r = await Carnet.Importer(await lecteur.ReadToEndAsync());
+            Messages.Dire(r.Ajoutees + r.MisesAJour == 0 ? "Tout y était déjà" : $"Sauvegarde reprise : {r.Ajoutees} ajouts, {r.MisesAJour} mises à jour");
+        }
+        catch (SauvegardeIllisible erreur) { Messages.Dire(erreur.Message); }
+        catch (IOException) { Messages.Dire("Ce fichier n'a pas pu être lu."); }
+    }
+
+    private async Task ToutEffacer()
+    {
+        await Carnet.ToutEffacer();
+        await _effacer.Fermer();
+        Messages.Dire("Tout est effacé");
+    }
+}

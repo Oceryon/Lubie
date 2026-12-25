@@ -1,0 +1,29 @@
+@* Le choix de l'humeur : on place le soleil dans le ciel, et le ciel change avec lui. *@
+<fieldset class="@Classe">
+    <legend>@Question</legend>
+    <div class="ciel-places">
+        @for (var i = 1; i <= 5; i++)
+        {
+            var niveau = i;
+            <label class="place place-@niveau">
+                <input type="radio" name="@_nom" checked="@(Niveau == niveau)" @onclick="() => NiveauChanged.InvokeAsync(niveau)" aria-label="@Mots.Humeur(niveau)" />
+                <span class="place-astre"></span>
+            </label>
+        }
+    </div>
+    <svg class="ciel-sol" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true">
+        <path class="sol-loin" d="M0 34C60 14 120 20 190 32S330 40 400 18V60H0z" />
+        <path class="sol-pres" d="M0 44C80 30 150 52 230 46S350 34 400 42V60H0z" />
+    </svg>
+    <p class="ciel-mot" aria-hidden="true">@(Niveau is { } n ? Mots.Humeur(n) : "Place le soleil à ta hauteur")</p>
+</fieldset>
+
+@code {
+    private string Classe => $"ciel ciel-{Niveau ?? 0}{(Petit ? " ciel-petit" : "")}";
+
+    [Parameter, EditorRequired] public string Question { get; set; } = "";
+    [Parameter] public int? Niveau { get; set; }
+    [Parameter] public EventCallback<int> NiveauChanged { get; set; }
+    [Parameter] public bool Petit { get; set; }
+    private readonly string _nom = "ciel" + Guid.NewGuid().ToString("N")[..8];
+}

@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Thymos.Coeur/Thymos.Coeur.csproj" />
+    <Project Path="src/Thymos.Ecrans/Thymos.Ecrans.csproj" />
+    <Project Path="src/Thymos.Web/Thymos.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Thymos.Tests/Thymos.Tests.csproj" />
+  </Folder>
+</Solution>

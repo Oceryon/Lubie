@@ -1,0 +1,54 @@
+@inherits Ecran
+@* Choisir un jour, pour planifier une envie ou déplacer une activité. *@
+<Feuille @ref="_feuille" Titre="@($"Quand ? {_titre}")">
+    <div class="jours">
+        @foreach (var jour in Proches())
+        {
+            <button type="button" @onclick="() => Choisir(jour)">@Mots.Jour(jour, Carnet.Aujourdhui)</button>
+        }
+    </div>
+    <label class="champ">Un autre jour
+        <input type="date" min="@Carnet.Aujourdhui.ToString("yyyy-MM-dd")" @bind="_autre" />
+    </label>
+    <div class="actions">
+        <button type="button" class="fort" disabled="@(_autre is null || _autre < Carnet.Aujourdhui)" @onclick="() => Choisir(_autre!.Value)">Choisir ce jour</button>
+    </div>
+</Feuille>
+
+@code {
+    private Feuille _feuille = null!;
+    private string _titre = "";
+    private DateOnly? _autre;
+    private Func<DateOnly, Task>? _faire;
+
+    public void Ouvrir(string titre, Func<DateOnly, Task> faire)
+    {
+        (_titre, _faire, _autre) = (titre, faire, null);
+        _feuille.Ouvrir();
+        StateHasChanged();
+    }
+
+    public void Planifier(Envie envie) => Ouvrir(envie.Titre, async jour =>
+    {
+        await Carnet.Planifier(envie, jour);
+        Messages.Dire($"C'est prévu : {Mots.Jour(jour, Carnet.Aujourdhui).ToLower(Mots.Francais)}");
+    });
+
+    /// <summary>Aujourd'hui, demain, et le prochain samedi s'il est plus loin.</summary>
+    private IEnumerable<DateOnly> Proches()
+    {
+        var jour = Carnet.Aujourdhui;
+        yield return jour;
+        yield return jour.AddDays(1);
+        var samedi = jour.AddDays(((int)DayOfWeek.Saturday - (int)jour.DayOfWeek + 7) % 7);
+        if (samedi > jour.AddDays(1)) yield return samedi;
+        var dimanche = samedi.AddDays(1);
+        if (dimanche > jour.AddDays(1)) yield return dimanche;
+    }
+
+    private async Task Choisir(DateOnly jour)
+    {
+        await _feuille.Fermer();
+        if (_faire is not null) await _faire(jour);
+    }
+}

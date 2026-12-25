@@ -1,0 +1,136 @@
+@page "/activites"
+@inherits Ecran
+
+<PageTitle>Activités - Thymos</PageTitle>
+<Tete Titre="Activités" />
+
+@{
+    var toutes = Carnet.Activites;
+    var encours = Carnet.EnCours;
+    var prevues = toutes.Where(a => a.Etat == Etat.Prevue).OrderBy(a => a.PrevueLe).ToList();
+    var faites = toutes.Where(a => a.Etat == Etat.Faite).OrderByDescending(a => a.FinLe).ToList();
+}
+
+<button type="button" class="large" @onclick="Nouvelle">Ajouter une activité</button>
+
+@if (encours is not null)
+{
+    <section class="encours">
+        <p class="discret">En cours depuis @Carnet.HeureLocale(encours.DebutLe ?? Carnet.Maintenant).ToString("HH:mm")</p>
+        <h2>@encours.Titre</h2>
+        <div class="actions">
+            <button type="button" class="fort" @onclick="() => _ressenti.Ouvrir(encours)">C'est fait</button>
+            <button type="button" @onclick='() => Supprimer(encours, "Activité abandonnée")'>Abandonner</button>
+        </div>
+    </section>
+}
+
+@if (toutes.Count == 0)
+{
+    <div class="vide"><p>Ce que tu prévois et ce que tu fais se retrouve ici, avec ce que ça t'a fait.</p></div>
+}
+
+@if (prevues.Count > 0)
+{
+    <section>
+        <h2>Prévues</h2>
+        <ul class="liste">
+            @foreach (var a in prevues)
+            {
+                <li class="activite" @key="a.Id">
+                    <strong>@a.Titre</strong>
+                    <small>@(a.PrevueLe is { } jour ? Mots.Jour(jour, Carnet.Aujourdhui) + (jour < Carnet.Aujourdhui ? ", pas encore faite" : "") : "Sans date")</small>
+                    <div class="actions">
+                        <button type="button" class="fort" @onclick="() => _ressenti.Ouvrir(a)">C'est fait</button>
+                        <button type="button" @onclick="() => Carnet.Demarrer(a)">Je m'y mets</button>
+                        <button type="button" @onclick="() => _jour.Ouvrir(a.Titre, j => Carnet.Deplacer(a, j))">Déplacer</button>
+                        <button type="button" class="lien" @onclick='() => Supprimer(a, "Activité retirée")'>Retirer</button>
+                    </div>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@if (faites.Count > 0)
+{
+    <section>
+        <h2>Faites</h2>
+        @foreach (var jour in faites.Take(_combien).GroupBy(a => Carnet.JourDe(a.FinLe ?? a.CreeLe)))
+        {
+            <h3 class="jour">@Mots.Jour(jour.Key, Carnet.Aujourdhui)</h3>
+            <ul class="liste">
+                @foreach (var a in jour)
+                {
+                    <li class="ligne" @key="a.Id">
+                        <div><strong>@a.Titre</strong>@if (a.Note.Length > 0) { <small>@a.Note</small> }</div>
+                        @if (a.HumeurApres is { } apres)
+                        {
+                            <span class="passage">
+                                @if (a.HumeurAvant is { } avant) { <Astre Niveau="avant" /><span aria-hidden="true">›</span> }
+                                <Astre Niveau="apres" />
+                            </span>
+                        }
+                        <button type="button" class="rond" aria-label="Supprimer @a.Titre" @onclick='() => Supprimer(a, "Activité supprimée")'><Icone Nom="fermer" /></button>
+                    </li>
+                }
+            </ul>
+        }
+        @if (faites.Count > _combien)
+        {
+            <button type="button" class="large" @onclick="() => _combien += 30">Voir plus ancien</button>
+        }
+    </section>
+}
+
+<FeuilleRessenti @ref="_ressenti" />
+<FeuilleJour @ref="_jour" />
+<Feuille @ref="_ajout" Titre="Ajouter une activité">
+    <form @onsubmit="Ajouter">
+        <label class="champ">Quoi ?<input type="text" maxlength="120" required autocomplete="off" @bind="_titre" /></label>
+        <Choix Libelle="C'est" Options="@([(false, "Prévu"), (true, "Déjà fait")])" @bind-Valeur="_faite" />
+        <label class="champ">Quel jour ?
+            <input type="date" required min="@(_faite ? null : Iso(Carnet.Aujourdhui))" max="@(_faite ? Iso(Carnet.Aujourdhui) : null)" @bind="_quand" />
+        </label>
+        <label class="champ">Genre
+            <select @bind="_genre">
+                @foreach (var c in Enum.GetValues<Categorie>()) { <option value="@c">@Mots.Nom(c)</option> }
+            </select>
+        </label>
+        @if (_faite)
+        {
+            <Ciel Question="Comment ça allait après ?" Petit Niveau="_niveau" NiveauChanged="n => _niveau = n" />
+        }
+        <div class="actions"><button type="submit" class="fort">Ajouter</button></div>
+    </form>
+</Feuille>
+
+@code {
+    private FeuilleRessenti _ressenti = null!;
+    private FeuilleJour _jour = null!;
+    private Feuille _ajout = null!;
+    private int _combien = 30;
+    private string _titre = "";
+    private bool _faite;
+    private DateOnly _quand;
+    private Categorie _genre = Categorie.Decouvrir;
+    private int? _niveau;
+
+    private static string Iso(DateOnly jour) => jour.ToString("yyyy-MM-dd");
+
+    private void Nouvelle()
+    {
+        (_titre, _faite, _quand, _niveau) = ("", false, Carnet.Aujourdhui, null);
+        _ajout.Ouvrir();
+    }
+
+    private async Task Ajouter()
+    {
+        if (string.IsNullOrWhiteSpace(_titre)) return;
+        // Le navigateur borne déjà la date, sauf si on change « Prévu » en « Déjà fait » après l'avoir choisie.
+        var jour = _faite && _quand > Carnet.Aujourdhui || !_faite && _quand < Carnet.Aujourdhui ? Carnet.Aujourdhui : _quand;
+        await Carnet.AjouterLibre(_titre, _genre, jour, _faite, _niveau);
+        await _ajout.Fermer();
+        Messages.Dire(_faite ? "Activité notée" : "Activité prévue");
+    }
+}

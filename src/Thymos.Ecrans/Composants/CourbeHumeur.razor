@@ -1,0 +1,80 @@
+@using System.Globalization
+<figure class="courbe">
+    <div class="courbe-cadre">
+        <div class="courbe-echelle" aria-hidden="true"><Astre Niveau="5" /><Astre Niveau="3" /><Astre Niveau="1" /></div>
+        <svg viewBox="0 0 @N(Largeur) @N(Hauteur)" role="img" aria-label="Humeur jour par jour, détail dans le tableau" @onpointerleave="() => _vise = null">
+            @for (var n = 1; n <= 5; n++)
+            {
+                <line class="grille" x1="0" x2="@N(Largeur)" y1="@N(Y(n))" y2="@N(Y(n))" />
+            }
+            <path class="trait" d="@Trace()" />
+            @for (var i = 0; i < Jours.Count; i++)
+            {
+                if (Jours[i].Moyenne is { } m)
+                {
+                    <circle class="point@(_vise == i ? " vise" : "")" cx="@N(X(i))" cy="@N(Y(m))" r="@(Jours.Count > 45 ? "2.5" : "4")" />
+                }
+            }
+            @for (var i = 0; i < Jours.Count; i++)
+            {
+                var rang = i;
+                if (Jours[i].Moyenne is not null)
+                {
+                    <rect class="cible" x="@N(X(i) - Pas / 2)" y="0" width="@N(Pas)" height="@N(Hauteur)" @onpointerenter="() => _vise = rang" @onclick="() => _vise = rang" />
+                }
+            }
+        </svg>
+    </div>
+    <figcaption>
+        @if (_vise is { } v && v < Jours.Count && Jours[v] is { Moyenne: { } niveau } jour)
+        {
+            <span><strong>@Mots.Jour(jour.Jour, Aujourdhui)</strong> : @niveau.ToString("0.#", Mots.Francais) sur 5, @jour.Releves @(jour.Releves > 1 ? "relevés" : "relevé")</span>
+        }
+        else
+        {
+            <span>@Mots.Jour(Jours[0].Jour, Aujourdhui)</span><span>@Mots.Jour(Jours[^1].Jour, Aujourdhui)</span>
+        }
+    </figcaption>
+    <details class="filtres">
+        <summary>Voir le tableau</summary>
+        <table class="effets">
+            <thead><tr><th scope="col">Jour</th><th scope="col">Humeur</th><th scope="col">Relevés</th></tr></thead>
+            <tbody>
+                @foreach (var j in Jours.Where(j => j.Moyenne is not null).Reverse())
+                {
+                    <tr><th scope="row">@Mots.Jour(j.Jour, Aujourdhui)</th><td>@j.Moyenne!.Value.ToString("0.#", Mots.Francais) sur 5</td><td class="nombre">@j.Releves</td></tr>
+                }
+            </tbody>
+        </table>
+    </details>
+</figure>
+
+@code {
+    private const double Largeur = 340, Hauteur = 150, Marge = 8;
+    /// <summary>Au-delà, relier deux points laisserait croire à des jours qu'on n'a pas.</summary>
+    private const int TrouMaximum = 3;
+
+    [Parameter, EditorRequired] public IReadOnlyList<JourDHumeur> Jours { get; set; } = [];
+    [Parameter] public DateOnly Aujourdhui { get; set; }
+    private int? _vise;
+
+    protected override void OnParametersSet() => _vise = null;
+
+    private double Pas => (Largeur - 2 * Marge) / Math.Max(1, Jours.Count - 1);
+    private double X(int i) => Marge + i * Pas;
+    private static double Y(double niveau) => Marge + (5 - niveau) * (Hauteur - 2 * Marge) / 4;
+    private static string N(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private string Trace()
+    {
+        var trait = new System.Text.StringBuilder();
+        int? dernier = null;
+        for (var i = 0; i < Jours.Count; i++)
+        {
+            if (Jours[i].Moyenne is not { } m) continue;
+            trait.Append(dernier is { } d && i - d <= TrouMaximum ? 'L' : 'M').Append(N(X(i))).Append(' ').Append(N(Y(m)));
+            dernier = i;
+        }
+        return trait.ToString();
+    }
+}

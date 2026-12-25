@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="456" height="456" viewBox="0 0 456 456">
+  <defs>
+    <linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#262c5c" />
+      <stop offset=".5" stop-color="#7d5b8f" />
+      <stop offset=".8" stop-color="#f0a582" />
+    </linearGradient>
+  </defs>
+  <rect width="456" height="456" fill="url(#ciel)" />
+  <path d="M0 316L137 290L274 312L456 292V456H0Z" fill="#171b3d" />
+</svg>

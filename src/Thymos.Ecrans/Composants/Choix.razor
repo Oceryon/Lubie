@@ -1,0 +1,23 @@
+@typeparam T
+<fieldset class="choix">
+    <legend>@Libelle</legend>
+    <div class="choix-rangee">
+        @foreach (var (valeur, nom) in Options)
+        {
+            <label>
+                <input type="radio" name="@_nom" checked="@Choisie(valeur)" @onclick="() => ValeurChanged.InvokeAsync(valeur)" />
+                <span>@nom</span>
+            </label>
+        }
+    </div>
+</fieldset>
+
+@code {
+    private bool Choisie(T valeur) => EqualityComparer<T>.Default.Equals(valeur, Valeur);
+
+    [Parameter, EditorRequired] public string Libelle { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<(T Valeur, string Nom)> Options { get; set; } = [];
+    [Parameter] public T? Valeur { get; set; }
+    [Parameter] public EventCallback<T> ValeurChanged { get; set; }
+    private readonly string _nom = "choix" + Guid.NewGuid().ToString("N")[..8];
+}

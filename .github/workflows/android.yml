@@ -1,0 +1,103 @@
+# Compile l'appli Android, s'en sert pour de vrai sur un téléphone simulé, et la publie quand une étiquette v1.2.3 est posée.
+name: Android
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 10.0.x
+      - name: L'étiquette dit la même version que le code
+        if: startsWith(github.ref, 'refs/tags/')
+        run: grep -q "<Version>${GITHUB_REF_NAME#v}</Version>" Directory.Build.props
+      - name: Installer de quoi compiler pour Android
+        run: dotnet workload install maui-android
+      - name: Compiler et signer
+        env:
+          CLE: ${{ secrets.CLE_ANDROID }}
+          MOT_DE_PASSE: ${{ secrets.CLE_ANDROID_MOT_DE_PASSE }}
+        run: |
+          base64 -d <<< "$CLE" > "$RUNNER_TEMP/cle.p12"
+          dotnet publish src/Thymos.Android -c Release --nologo -o publication/android \
+            -p:JavaSdkDirectory="$JAVA_HOME_21_X64" -p:AndroidSdkDirectory="$ANDROID_HOME" \
+            -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$RUNNER_TEMP/cle.p12" -p:AndroidSigningKeyAlias=thymos \
+            -p:AndroidSigningStorePass=env:MOT_DE_PASSE -p:AndroidSigningKeyPass=env:MOT_DE_PASSE
+          rm "$RUNNER_TEMP/cle.p12"
+          mv publication/android/*-Signed.apk Thymos.apk
+      - name: Vérifier la signature et les permissions
+        run: |
+          outils=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$outils/apksigner" verify --print-certs Thymos.apk
+          "$outils/aapt2" dump badging Thymos.apk | grep -E "^package|dkVersion|native-code"
+          "$outils/aapt2" dump permissions Thymos.apk | tee permissions.txt
+          # La promesse faite dans l'appli : pas d'accès à Internet.
+          ! grep -q "android.permission.INTERNET" permissions.txt
+          ls -l Thymos.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: apk
+          path: Thymos.apk
+
+  essai:
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: apk
+      - name: Donner l'accélération matérielle au simulateur
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: python3 outils/essai-android.py Thymos.apk captures
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: captures
+          path: captures
+
+  version:
+    needs: essai
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: apk
+      - name: Publier la version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mv Thymos.apk "Thymos-${GITHUB_REF_NAME#v}.apk"
+          sha256sum "Thymos-${GITHUB_REF_NAME#v}.apk" > "Thymos-${GITHUB_REF_NAME#v}.apk.sha256"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Thymos ${GITHUB_REF_NAME#v}" \
+            --notes "Pour Android 8 et suivants : télécharge le fichier .apk depuis ton téléphone et ouvre-le. Version web : https://oceryon.github.io/Thymos/" \
+            Thymos-*.apk Thymos-*.sha256

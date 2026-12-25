@@ -1,0 +1,73 @@
+@page "/bilan"
+@inherits Ecran
+
+<PageTitle>Bilan - Thymos</PageTitle>
+<Tete Titre="Bilan" />
+
+@{ var bilan = Carnet.FaireLeBilan(_jours); }
+
+<Choix Libelle="Période" Options="@([(14, "2 semaines"), (30, "30 jours"), (90, "3 mois")])" @bind-Valeur="_jours" />
+
+@if (bilan.PeriodeDifficile)
+{
+    <section class="soutien">
+        <h2>Ces deux semaines ont l'air rudes</h2>
+        <p>Une appli ne suffit pas quand ça dure. En parler à un proche ou à ton médecin peut aider. Si tu as des idées noires, le <a href="tel:3114">3114</a> répond jour et nuit, gratuitement.</p>
+    </section>
+}
+
+@if (bilan.HumeurMoyenne is { } moyenne)
+{
+    <div class="chiffres">
+        <div><strong>@Mots.Humeur((int)Math.Round(moyenne, MidpointRounding.AwayFromZero))</strong><small>en moyenne, @moyenne.ToString("0.0", Mots.Francais) sur 5</small></div>
+        <div><strong>@bilan.ActivitesFaites</strong><small>@(bilan.ActivitesFaites > 1 ? "activités faites" : "activité faite")</small></div>
+    </div>
+    <section>
+        <h2>La course de ton soleil</h2>
+        <CourbeHumeur Jours="bilan.Jours" Aujourdhui="Carnet.Aujourdhui" />
+    </section>
+}
+else
+{
+    <div class="vide"><p>Aucune humeur notée sur cette période. Deux touches par jour suffisent pour voir quelque chose se dessiner.</p></div>
+}
+
+<section>
+    <h2>Ce que ça te fait</h2>
+    @if (bilan.ParActivite.Count + bilan.ParCategorie.Count == 0)
+    {
+        <p class="discret">Il faut trois fois la même activité, avec ton humeur avant et après, pour en tirer quelque chose. Tu en as noté @bilan.RelevesAvantApres en tout.</p>
+    }
+    else
+    {
+        <p class="discret">Depuis le début, humeur d'après comparée à celle d'avant. C'est un indice, pas une preuve : d'autres choses jouent.</p>
+        <TableEffets Titre="Par activité" Quoi="Activité" Effets="bilan.ParActivite" />
+        <TableEffets Titre="Par genre" Quoi="Genre" Effets="bilan.ParCategorie" />
+    }
+</section>
+
+@if (bilan.Endormies.Count > 0)
+{
+    <section>
+        <h2>Les envies qui dorment</h2>
+        <ul class="liste">
+            @foreach (var e in bilan.Endormies.Take(5))
+            {
+                <li class="activite" @key="e.Envie.Id">
+                    <strong>@e.Envie.Titre</strong><small>Depuis @Mots.Depuis(e.Jours)</small>
+                    <div class="actions">
+                        <button type="button" @onclick="() => _jour.Planifier(e.Envie)">Planifier</button>
+                        <button type="button" class="lien" @onclick='() => Supprimer(e.Envie, "Envie laissée partir")'>La laisser partir</button>
+                    </div>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+<FeuilleJour @ref="_jour" />
+
+@code {
+    private FeuilleJour _jour = null!;
+    private int _jours = 30;
+}
