@@ -40,6 +40,33 @@ public static partial class Textes
         .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         .All(mot => Mots.Francais.CompareInfo.IndexOf(texte, mot, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0);
 
+    /// <summary>Vrai pour deux noms qui ne diffèrent que par les accents, les majuscules ou les espaces.</summary>
+    public static bool Pareils(string un, string autre) =>
+        Mots.Francais.CompareInfo.Compare(Serrer(un), Serrer(autre), CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) == 0;
+
+    private static string Serrer(string texte) => string.Join(' ', texte.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    [GeneratedRegex(@"^\s*(?:[-*+•·–]\s+|\d{1,3}[.)]\s+|[☐□]\s*)?(?:\[(?<etat>[ xX]?)\]\s*)?", RegexOptions.CultureInvariant)]
+    private static partial Regex Puce();
+
+    /// <summary>Une envie par ligne, d'après une liste collée. Les puces sautent, les lignes déjà cochées aussi.</summary>
+    public static IReadOnlyList<Envie> Liste(string texte)
+    {
+        const int maximum = 200;
+        var envies = new List<Envie>();
+        foreach (var ligne in texte.Split('\n'))
+        {
+            var puce = Puce().Match(ligne);
+            var reste = ligne[puce.Length..].Trim();
+            if (reste.Length == 0 || reste[0] is '☑' or '✓' or '✔' or '✅' || puce.Groups["etat"].Value is "x" or "X") continue;
+            var envie = EnvieRecue(null, reste);
+            // Une adresse seule sur sa ligne garde son lien ; sinon le nom suffit.
+            if (envies.All(e => !Pareils(e.Titre, envie.Titre) || e.Note != envie.Note)) envies.Add(envie);
+            if (envies.Count == maximum) break;
+        }
+        return envies;
+    }
+
     /// <summary>Une envie à relire, d'après ce qu'une autre appli a partagé : un nom court, et tout le reste en note.</summary>
     public static Envie EnvieRecue(string? sujet, string? texte)
     {

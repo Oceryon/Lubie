@@ -1,14 +1,30 @@
 @inherits Ecran
 <Feuille @ref="_feuille" Titre="@(_nouvelle ? "Nouvelle envie" : "Modifier l'envie")">
     <form @onsubmit="Garder">
+        @if (!_nouvelle && _passe.Fois > 0)
+        {
+            <p class="discret passe">@Raconter()</p>
+        }
         <label class="champ">De quoi as-tu envie ?
             <input type="text" maxlength="120" required autocomplete="off" @bind="_envie.Titre" />
         </label>
         <Choix Libelle="Combien de temps ?" Options="Listes.Temps" @bind-Valeur="_envie.Minutes" />
+        @if (_passe.DureeAPrevoir is { } habitude && habitude != _envie.Minutes)
+        {
+            <button type="button" class="lien" @onclick="() => _envie.Minutes = habitude">D'habitude, elle te prend @Mots.Duree(_passe.Minutes!.Value) : compter @Mots.Duree(habitude).ToLower(Mots.Francais)</button>
+        }
         <Choix Libelle="Quel effort ?" Options="Listes.Efforts" @bind-Valeur="_envie.Effort" />
         <Choix Libelle="En as-tu très envie ?" Options="Listes.Ardeurs" @bind-Valeur="_envie.Ardeur" />
         <Choix Libelle="Où ?" Options="Listes.Lieux" @bind-Valeur="_envie.Lieu" />
         <Choix Libelle="Avec qui ?" Options="Listes.Compagnies" @bind-Valeur="_envie.Compagnie" />
+        <Choix Libelle="À quel moment ?" Options="Listes.Creneaux" @bind-Valeur="_envie.Creneau" />
+        <label class="champ">Jusqu'à quand ? <small>Pour une expo, une saison. Laisse vide si rien ne presse.</small>
+            <input type="date" @bind="_envie.JusquAu" />
+        </label>
+        @if (_envie.JusquAu is not null)
+        {
+            <button type="button" class="lien" @onclick="() => _envie.JusquAu = null">Sans date limite</button>
+        }
         <Choix Libelle="Combien ça coûte ?" Options="Listes.Couts" @bind-Valeur="_envie.Cout" />
         <label class="champ">Genre
             <select @bind="_envie.Categorie">
@@ -22,7 +38,7 @@
         <label class="champ">Note
             <textarea rows="3" maxlength="2000" @bind="_envie.Note"></textarea>
         </label>
-        <div class="actions">
+        <div class="actions collees">
             <button type="submit" class="fort">Enregistrer</button>
             @if (!_nouvelle)
             {
@@ -45,12 +61,15 @@
         public Lieu Lieu { get; set; }
         public Compagnie Compagnie { get; set; }
         public Cout Cout { get; set; }
+        public Creneau Creneau { get; set; }
+        public DateOnly? JusquAu { get; set; }
         public bool Unique { get; set; }
     }
 
     private Feuille _feuille = null!;
     private Brouillon _envie = new();
     private Envie _depart = new();
+    private Passe _passe = Passe.De([]);
     private bool _nouvelle;
 
     /// <summary>Une envie inconnue du carnet, comme un texte partagé, s'ouvre en nouvelle envie déjà remplie.</summary>
@@ -58,10 +77,12 @@
     {
         _depart = envie ?? new Envie();
         _nouvelle = Carnet.Envie(_depart.Id) is null;
+        _passe = Carnet.PasseDe(_depart);
         _envie = new Brouillon
         {
             Titre = _depart.Titre, Note = _depart.Note, Categorie = _depart.Categorie, Minutes = _depart.Minutes, Effort = _depart.Effort,
             Ardeur = _depart.Ardeur, Lieu = _depart.Lieu, Compagnie = _depart.Compagnie, Cout = _depart.Cout, Unique = !_depart.Renouvelable,
+            Creneau = _depart.Creneau, JusquAu = _depart.JusquAu,
         };
         _feuille.Ouvrir();
         StateHasChanged();
@@ -74,10 +95,27 @@
         {
             Titre = _envie.Titre, Note = _envie.Note, Categorie = _envie.Categorie, Minutes = _envie.Minutes, Effort = _envie.Effort,
             Ardeur = _envie.Ardeur, Lieu = _envie.Lieu, Compagnie = _envie.Compagnie, Cout = _envie.Cout, Renouvelable = !_envie.Unique,
+            Creneau = _envie.Creneau, JusquAu = _envie.JusquAu,
         });
         await _feuille.Fermer();
         Messages.Dire("Envie enregistrée");
     }
+
+    /// <summary>« Faite 4 fois, la dernière hier. Ton humeur est montée 3 fois sur 4. »</summary>
+    private string Raconter()
+    {
+        var phrase = _passe.Fois == 1 ? "Faite une fois" : $"Faite {_passe.Fois} fois, la dernière";
+        if (_passe.Derniere is { } d) phrase += $"{(_passe.Fois == 1 ? "," : "")} {Quand(Carnet.JourDe(d))}";
+        phrase += ".";
+        return _passe.Effet.Parlant ? $"{phrase} Ton humeur est montée {_passe.Effet.Hausses} fois sur {_passe.Effet.Fois}." : phrase;
+    }
+
+    private string Quand(DateOnly jour) => (Carnet.Aujourdhui.DayNumber - jour.DayNumber) switch
+    {
+        <= 0 => "aujourd'hui",
+        1 => "hier",
+        var n => $"il y a {Mots.Depuis(n)}",
+    };
 
     private async Task Jeter()
     {

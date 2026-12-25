@@ -34,6 +34,15 @@ else
 
 <a class="bouton large" href="journal">Ouvrir le journal</a>
 
+@if (bilan.SemaineParlante)
+{
+    <section>
+        <h2>Ta semaine type</h2>
+        <p class="discret">L'humeur moyenne de chaque jour, sur trois mois.</p>
+        <Semaine Jours="bilan.Semaine" />
+    </section>
+}
+
 <section>
     <h2>Ce que ça te fait</h2>
     @if (bilan.ParActivite.Count + bilan.ParCategorie.Count == 0)

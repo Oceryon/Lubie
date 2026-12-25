@@ -1,0 +1,34 @@
+@inherits Ecran
+@* Vider d'un coup une liste tenue ailleurs. *@
+<Feuille @ref="_feuille" Titre="Coller une liste">
+    <p class="discret">Une envie par ligne. Les puces et les cases sautent, ce qui est déjà coché aussi. Tu pourras tout préciser ensuite.</p>
+    <label class="champ">Ta liste
+        <textarea rows="8" @bind="_texte" @bind:event="oninput"></textarea>
+    </label>
+    @{ var envies = Textes.Liste(_texte); }
+    <div class="actions collees">
+        <button type="button" class="fort" disabled="@(envies.Count == 0)" @onclick="() => Ajouter(envies)">
+            @(envies.Count switch { 0 => "Ajouter à ma réserve", 1 => "Ajouter 1 envie", var n => $"Ajouter {n} envies" })
+        </button>
+    </div>
+</Feuille>
+
+@code {
+    private Feuille _feuille = null!;
+    private string _texte = "";
+
+    public void Ouvrir()
+    {
+        _texte = "";
+        _feuille.Ouvrir();
+        StateHasChanged();
+    }
+
+    private async Task Ajouter(IReadOnlyList<Envie> envies)
+    {
+        var ajoutees = await Carnet.Piocher(envies);
+        await _feuille.Fermer();
+        if (ajoutees.Count == 0) Messages.Dire("Tout y était déjà");
+        else Messages.Dire(Mots.Compte(ajoutees.Count, "envie ajoutée", "envies ajoutées"), "Annuler", () => Carnet.Retirer(ajoutees));
+    }
+}

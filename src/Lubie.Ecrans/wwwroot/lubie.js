@@ -66,8 +66,8 @@ export function theme(nom) {
     document.querySelectorAll('meta[name=theme-color]').forEach(m => m.setAttribute('content', fond));
 }
 
-export function telecharger(nom, contenu) {
-    const adresse = URL.createObjectURL(new Blob([contenu], { type: 'application/json' }));
+export function telecharger(nom, contenu, type) {
+    const adresse = URL.createObjectURL(new Blob([contenu], { type }));
     const lien = Object.assign(document.createElement('a'), { href: adresse, download: nom });
     lien.click();
     setTimeout(() => URL.revokeObjectURL(adresse), 10000);

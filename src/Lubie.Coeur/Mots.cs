@@ -40,6 +40,11 @@ public static class Mots
 
     public static string Nom(Cout c) => c switch { Cout.Gratuit => "Gratuit", Cout.Petit => "Petit budget", _ => "Gros budget" };
 
+    public static string Nom(Creneau c) => c switch { Creneau.Matin => "Le matin", Creneau.ApresMidi => "L'après-midi", Creneau.Soir => "Le soir", _ => "Peu importe" };
+
+    /// <summary>Ce qu'il reste avant une date limite.</summary>
+    public static string Reste(int jours) => jours switch { 0 => "c'est le dernier jour", 1 => "ça finit demain", _ => $"plus que {jours} jours" };
+
     public static string Duree(int minutes) => minutes switch
     {
         < 60 => $"{minutes} min",
@@ -64,9 +69,14 @@ public static class Mots
         0 => "Aujourd'hui",
         1 => "Demain",
         -1 => "Hier",
-        _ when jour.Year == aujourdhui.Year => Majuscule(jour.ToString("dddd d MMMM", Francais)),
-        _ => Majuscule(jour.ToString("dddd d MMMM yyyy", Francais)),
+        _ => Majuscule(Date(jour, aujourdhui)),
     };
+
+    /// <summary>« jeudi 1er janvier », et l'année si ce n'est pas celle d'aujourd'hui.</summary>
+    public static string Date(DateOnly jour, DateOnly? aujourdhui = null) =>
+        $"{NomDuJour(jour.DayOfWeek)} {(jour.Day == 1 ? "1er" : jour.Day)} {jour.ToString("MMMM", Francais)}{(jour.Year == aujourdhui?.Year ? "" : $" {jour.Year}")}";
+
+    public static string NomDuJour(DayOfWeek jour) => Francais.DateTimeFormat.GetDayName(jour);
 
     public static string Compte(int nombre, string un, string plusieurs) => $"{nombre} {(nombre > 1 ? plusieurs : un)}";
 

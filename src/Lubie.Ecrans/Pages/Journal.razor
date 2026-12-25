@@ -2,13 +2,17 @@
 @inherits Ecran
 @inject NavigationManager Navigation
 @inject Script Script
+@inject IAppareil Appareil
 
 <PageTitle>Journal - Lubie</PageTitle>
 <header class="tete"><a class="rond" href="bilan" aria-label="Retour au bilan"><Icone Nom="retour" /></a><h1>Journal</h1></header>
 
 @{ var jours = Carnet.Journal; }
 
-<button type="button" class="large" @onclick="() => _humeur.Ouvrir(null)">Ajouter un moment passé</button>
+<div class="actions">
+    <button type="button" @onclick="() => _humeur.Ouvrir(null)">Ajouter un moment passé</button>
+    @if (jours.Count > 0) { <button type="button" @onclick="() => _emporter.Ouvrir()">Emporter</button> }
+</div>
 
 @if (jours.Count == 0)
 {
@@ -50,12 +54,22 @@
     <button type="button" class="large" @onclick="() => _combien += 30">Voir plus ancien</button>
 }
 
+<Feuille @ref="_emporter" Titre="Emporter le journal">
+    <p>Un fichier texte, à relire, à imprimer ou à montrer à quelqu'un de confiance. Il est en clair : fais attention à qui le reçoit.</p>
+    <Choix Libelle="Depuis" Options="@([(30, "30 jours"), (91, "3 mois"), (0, "Le début")])" @bind-Valeur="_periode" />
+    <label class="case"><input type="checkbox" @bind="_avecLesNotes" /><span>Avec les mots que j'y ai laissés</span></label>
+    <div class="actions"><button type="button" class="fort" @onclick="Emporter">Créer le fichier</button></div>
+</Feuille>
 <FeuilleHumeur @ref="_humeur" />
 <FeuilleFaite @ref="_faite" />
 
 @code {
     private FeuilleHumeur _humeur = null!;
     private FeuilleFaite _faite = null!;
+    private Feuille _emporter = null!;
+    /// <summary>En jours ; zéro pour tout.</summary>
+    private int _periode = 30;
+    private bool _avecLesNotes = true;
     private int _combien = 30;
     /// <summary>Le jour demandé depuis la courbe est toujours affiché, même ancien.</summary>
     private DateOnly _jusqua = DateOnly.MaxValue;
@@ -71,6 +85,13 @@
     protected override async Task OnAfterRenderAsync(bool premier)
     {
         if (premier && _jusqua != DateOnly.MaxValue) await Script.Appeler("montrer", Ancre(_jusqua));
+    }
+
+    private async Task Emporter()
+    {
+        var depuis = _periode == 0 ? DateOnly.MinValue : Carnet.Aujourdhui.AddDays(1 - _periode);
+        await _emporter.Fermer();
+        await Appareil.Remettre($"lubie-journal-{Iso(Carnet.Aujourdhui)}.txt", Carnet.EcrireLeJournal(depuis, _avecLesNotes), "text/plain", "Journal de Lubie");
     }
 
     private string Heure(DateTimeOffset instant) => Carnet.HeureLocale(instant).ToString("HH:mm");

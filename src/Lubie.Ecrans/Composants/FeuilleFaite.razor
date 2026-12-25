@@ -17,7 +17,11 @@
                 @foreach (var c in Enum.GetValues<Categorie>()) { <option value="@c">@Mots.Nom(c)</option> }
             </select>
         </label>
-        <div class="actions">
+        @if (Carnet.Envie(_depart.EnvieId) is null)
+        {
+            <button type="button" class="lien" @onclick="EnFaireUneEnvie">Envie de recommencer ? La mettre dans tes envies</button>
+        }
+        <div class="actions collees">
             <button type="submit" class="fort">Enregistrer</button>
             <button type="button" class="danger" @onclick="Jeter">Supprimer</button>
         </div>
@@ -46,6 +50,12 @@
         await Carnet.Corriger(_depart with { Titre = _titre, Note = _note, HumeurApres = _niveau, Categorie = _genre }, _jour);
         await _feuille.Fermer();
         Messages.Dire("Activité corrigée");
+    }
+
+    private async Task EnFaireUneEnvie()
+    {
+        await _feuille.Fermer();
+        Messages.Dire("Dans ta réserve", "Annuler", await Carnet.EnFaireUneEnvie(_depart));
     }
 
     private async Task Jeter()

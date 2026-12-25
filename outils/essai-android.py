@@ -162,6 +162,67 @@ def reprise():
     dire("Une sauvegarde se reprend dans une appli neuve")
 
 
+def rouvrir(ecran_voulu):
+    adb("shell", "am", "force-stop", APPLI)
+    lancer()
+    attendre("Comment ça va ?", 60)
+    toucher(ecran_voulu)
+
+
+def journal_emporte():
+    rouvrir("Bilan")
+    toucher("Ouvrir le journal")
+    toucher("Emporter")
+    toucher("Créer le fichier")
+    ailleurs()
+    capturer("10-journal-emporte")
+    assert fichiers_en_cache(), "le journal partagé devrait passer par le cache"
+    adb("shell", "input", "keyevent", "BACK")
+    dire("Le journal se partage en texte")
+
+
+def limite_et_liste():
+    rouvrir("Envies")
+    attendre("Plus que")
+    for _ in range(3):
+        adb("shell", "input", "swipe", "500", "1700", "500", "500", "300")
+    toucher("Coller une liste")
+    capturer("11-liste")
+    adb("shell", "input", "keyevent", "BACK")
+    time.sleep(1)
+    absent("Ta liste")
+    dire("La date limite se voit, la liste s'ouvre et se referme")
+
+
+def tout_effacer():
+    rouvrir("Réglages")
+    for _ in range(2):
+        adb("shell", "input", "swipe", "500", "1700", "500", "500", "300")
+    toucher("Tout effacer")
+    attendre("Garder mes données")
+    x, y = [(x, y) for t, x, y in ecran() if t == "Tout effacer"][-1]
+    adb("shell", "input", "tap", str(x), str(y))
+    attendre("Tout est effacé")
+    assert not fichiers_en_cache(), f"des fichiers restent après l'effacement : {fichiers_en_cache()}"
+    dire("Tout effacer n'oublie pas les fichiers partagés")
+
+
+def fichiers_en_cache():
+    """L'appli publiée n'ouvre pas son dossier ; sur un simulateur, l'administrateur le peut."""
+    adb("root")
+    adb("wait-for-device")
+    return [f for f in adb("shell", f"find /data/data/{APPLI}/cache -name 'lubie-*'").split() if f]
+
+
+def ailleurs():
+    """Attend que le menu de partage d'Android soit devant."""
+    for _ in range(10):
+        time.sleep(1)
+        if APPLI not in adb("shell", "dumpsys", "window").split("mCurrentFocus")[1].splitlines()[0]:
+            return
+    raise AssertionError("le menu de partage ne s'est pas ouvert")
+
+
 try:
     if precedente:
         adb("install", "-r", precedente)
@@ -242,16 +303,15 @@ try:
     capturer("5-reglages")
     adb("shell", "input", "swipe", "500", "1500", "500", "700", "400")
     toucher("Faire une sauvegarde")
-    time.sleep(3)
+    ailleurs()
     capturer("6-partage")
-    assert APPLI not in adb("shell", "dumpsys", "window").split("mCurrentFocus")[1].splitlines()[0], "le menu de partage ne s'est pas ouvert"
     dire("La sauvegarde se partage")
     adb("shell", "input", "keyevent", "BACK")
     adb("shell", "cmd", "uimode", "night", "no")
 
-    # Des essais qui ne dépendent pas les uns des autres : l'échec de l'un n'empêche pas de voir les suivants.
+    # L'échec de l'un n'empêche pas de voir les suivants.
     rates = []
-    for essai in (partage_recu, raccourcis_de_l_icone, reprise):
+    for essai in (partage_recu, raccourcis_de_l_icone, reprise, journal_emporte, limite_et_liste, tout_effacer):
         try:
             essai()
         except Exception as e:

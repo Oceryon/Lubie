@@ -1,5 +1,20 @@
 # Nouveautés
 
+## 1.3.0
+
+- **Date limite** : une exposition, une saison, une promesse. L'envie remonte à mesure que la date approche, puis se range à part une fois passée.
+- **Moment de la journée** : une envie peut se garder pour le matin, l'après-midi ou le soir. Lubie ne la propose qu'à ce moment-là.
+- **Activité oubliée** : terminée après coup, elle se note à l'heure où elle a dû finir, et plus à l'instant où tu y repenses. Une activité prévue hier se note hier.
+- **Le passé d'une envie** : sa fiche dit combien de fois tu l'as faite, ce que ça t'a fait, et le temps qu'elle te prend d'habitude s'il n'est pas celui que tu avais prévu.
+- **Coller une liste** : une liste tenue ailleurs devient des envies, une par ligne.
+- **Doublons** : une envie déjà notée se reconnaît, même sans les accents.
+- **Trois fois « Pas aujourd'hui »** : l'envie laisse la place aux autres, et Lubie demande si elle te tente encore.
+- **Refaire** : une activité faite hors de ta réserve peut y entrer, avec son passé.
+- **Ta semaine type** (Bilan) : l'humeur moyenne de chaque jour, sur trois mois.
+- **Emporter le journal** : un fichier texte, à relire, à imprimer ou à montrer à quelqu'un de confiance.
+- Dans les longues feuilles, « Enregistrer » reste à portée de pouce.
+- Corrigé : sur Android, « Tout effacer » laissait dans le cache de l'appli les sauvegardes déjà partagées. Le premier du mois s'écrit « 1er ». Les idées changeaient à une ou deux heures du matin au lieu de minuit.
+
 ## 1.2.0
 
 - **Thymos devient Lubie.** L'appli Android se met à jour par-dessus l'ancienne et garde le carnet ; les sauvegardes déjà faites se reprennent.

@@ -20,6 +20,8 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
     /// <summary>Au-delà, l'humeur d'avant ne dit plus rien de l'état au début d'une activité.</summary>
     private static readonly TimeSpan FraicheurDHumeur = TimeSpan.FromHours(3);
     private static readonly TimeSpan DelaiDeSauvegarde = TimeSpan.FromDays(30);
+    /// <summary>Au-delà de la durée prévue plus ce délai, l'activité est sans doute finie depuis un moment.</summary>
+    private static readonly TimeSpan DelaiDOubli = TimeSpan.FromHours(2);
     /// <summary>En dessous, il n'y a pas encore de quoi déranger quelqu'un pour une sauvegarde.</summary>
     private const int FichesAPerdre = 20;
 
@@ -51,6 +53,14 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
     public Humeur? HumeurRecente => Humeurs.LastOrDefault() is { } h && Maintenant - h.Le < FraicheurDHumeur ? h : null;
 
     public Envie? Envie(string? id) => id is not null && _envies.TryGetValue(id, out var e) && !e.Supprimee ? e : null;
+
+    /// <summary>Une envie du même nom, aux accents et aux majuscules près.</summary>
+    public Envie? Semblable(string titre) => Envies.Where(e => Textes.Pareils(e.Titre, titre)).OrderBy(e => e.Realisee).FirstOrDefault();
+
+    /// <summary>Vrai quand la date limite de l'envie est derrière nous.</summary>
+    public bool EstPassee(Envie envie) => envie.JusquAu < Aujourdhui;
+
+    public Passe PasseDe(Envie envie) => Passe.De(Activites.Where(a => a.EnvieId == envie.Id));
 
     private IEnumerable<T> Siennes<T>(Dictionary<string, T> fiches) where T : FicheDeProfil =>
         fiches.Values.Where(f => !f.Supprimee && f.ProfilId == Reglages.ProfilActif);
@@ -138,14 +148,24 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
     }
 
     /// <summary>Ajoute des idées toutes faites, sans doubler celles qui sont déjà dans la réserve.</summary>
-    public async Task<int> Piocher(IEnumerable<Envie> idees)
+    public async Task<IReadOnlyList<Envie>> Piocher(IEnumerable<Envie> idees)
     {
-        var connues = Envies.Select(e => e.Titre).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
-        var nouvelles = idees.Where(i => connues.Add(i.Titre))
-            .Select(i => (Fiche)Dater(i with { Id = Guid.NewGuid().ToString("N"), ProfilId = Reglages.ProfilActif })).ToList();
+        // Deux liens du même site portent le même nom : c'est leur note qui les distingue.
+        var connues = Envies.ToList();
+        bool Connue(Envie idee) => connues.Exists(c => Textes.Pareils(c.Titre, idee.Titre) && (idee.Note.Length == 0 || idee.Note == c.Note));
+        var nouvelles = new List<Envie>();
+        foreach (var idee in idees.Select(Assainir).Where(i => i.Titre.Length > 0))
+        {
+            if (Connue(idee)) continue;
+            connues.Add(idee);
+            nouvelles.Add(Dater(idee with { Id = Guid.NewGuid().ToString("N"), ProfilId = Reglages.ProfilActif }));
+        }
         if (nouvelles.Count > 0) await Enregistrer(nouvelles);
-        return nouvelles.Count;
+        return nouvelles;
     }
+
+    /// <summary>Retire d'un coup des envies qui viennent d'être ajoutées.</summary>
+    public Task Retirer(IEnumerable<Envie> envies) => Enregistrer([.. envies.Select(Effacer)]);
 
     /// <summary>« Pas aujourd'hui » : l'envie revient demain matin.</summary>
     public Task Reporter(Envie envie)
@@ -154,8 +174,28 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
         return Enregistrer([envie with
         {
             ReporteeJusquA = new DateTimeOffset(demain, horloge.LocalTimeZone.GetUtcOffset(demain)),
+            Reports = envie.Reports + 1,
             ModifieLe = Maintenant,
         }]);
+    }
+
+    /// <summary>
+    /// Une activité faite hors de la réserve y entre, avec son passé : toutes celles du même nom lui sont rattachées.
+    /// Rend de quoi annuler.
+    /// </summary>
+    public async Task<Func<Task>> EnFaireUneEnvie(Activite activite)
+    {
+        var siennes = Activites.Where(a => Envie(a.EnvieId) is null && Textes.Pareils(a.Titre, activite.Titre)).ToList();
+        var connue = Semblable(activite.Titre);
+        var envie = connue is not null
+            ? connue with { Realisee = false, ModifieLe = Maintenant }
+            : Dater(new Envie
+            {
+                ProfilId = Reglages.ProfilActif, Titre = activite.Titre, Categorie = activite.Categorie,
+                Minutes = Passe.De(siennes).DureeAPrevoir ?? new Envie().Minutes,
+            });
+        await Enregistrer([envie, .. siennes.Select(a => a with { EnvieId = envie.Id, ModifieLe = Maintenant })]);
+        return () => Enregistrer([connue is null ? Effacer(envie) : connue with { ModifieLe = Maintenant }, .. siennes.Select(a => a with { ModifieLe = Maintenant })]);
     }
 
     // --- Activités
@@ -196,20 +236,35 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
 
     public Task Deplacer(Activite activite, DateOnly jour) => Enregistrer([activite with { PrevueLe = jour, ModifieLe = Maintenant }]);
 
-    /// <summary>Termine une activité et garde le ressenti, qui compte aussi comme un relevé d'humeur. Rend de quoi annuler.</summary>
-    public async Task<Func<Task>> Terminer(Activite activite, int? humeurApres, string note = "")
+    /// <summary>
+    /// Quand une activité s'est sans doute terminée, si ce n'est pas maintenant : prévue un jour passé, ou commencée depuis
+    /// bien plus longtemps qu'elle ne dure. Sans cela, une marche d'hier se noterait à ce matin.
+    /// </summary>
+    public DateTimeOffset? FinProbable(Activite activite)
+    {
+        if (activite.Etat == Etat.Prevue) return activite.PrevueLe < Aujourdhui ? InstantPasse(activite.PrevueLe.Value, Midi) : null;
+        if (activite.DebutLe is not { } debut) return null;
+        var fin = debut.AddMinutes(Envie(activite.EnvieId)?.Minutes ?? new Envie().Minutes);
+        return Maintenant - fin > DelaiDOubli ? fin : null;
+    }
+
+    /// <summary>
+    /// Termine une activité et garde le ressenti, qui compte aussi comme un relevé d'humeur. Rend de quoi annuler.
+    /// Une fin passée est une supposition, et se note comme telle.
+    /// </summary>
+    public async Task<Func<Task>> Terminer(Activite activite, int? humeurApres, string note = "", DateTimeOffset? fin = null)
     {
         var finie = Assainir(activite with
         {
-            Etat = Etat.Faite, FinLe = Maintenant, HumeurApres = humeurApres, Note = note, ModifieLe = Maintenant,
+            Etat = Etat.Faite, FinLe = fin ?? Maintenant, FinEstimee = fin is not null, HumeurApres = humeurApres, Note = note, ModifieLe = Maintenant,
         });
         var ressenti = Ressenti(finie);
         var avant = new List<Fiche> { activite };
         var apres = new List<Fiche> { finie };
-        if (Envie(finie.EnvieId) is { Renouvelable: false } envie)
+        if (Envie(finie.EnvieId) is { } envie && (!envie.Renouvelable || envie.Reports > 0))
         {
             avant.Add(envie);
-            apres.Add(envie with { Realisee = true, ModifieLe = Maintenant });
+            apres.Add(envie with { Realisee = !envie.Renouvelable, Reports = 0, ModifieLe = Maintenant });
         }
         await Enregistrer([.. apres, .. ressenti]);
         return () => Enregistrer([.. avant.Select(f => f with { ModifieLe = Maintenant }), .. ressenti.Select(Effacer)]);
@@ -329,9 +384,18 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
 
     // --- Suggestions et bilan
 
-    public Propositions Proposer(Contexte contexte) => Moteur.Proposer(Envies, Activites, contexte);
+    /// <summary>Le jour et le moment de la journée se lisent à l'heure de la personne, pas en temps universel.</summary>
+    public Propositions Proposer(Contexte contexte) =>
+        Moteur.Proposer(Envies, Activites, contexte with { Maintenant = TimeZoneInfo.ConvertTime(contexte.Maintenant, horloge.LocalTimeZone) });
 
     public Bilan FaireLeBilan(int jours) => Bilan.De(Humeurs, Activites, Envies, Maintenant, horloge.LocalTimeZone, jours);
+
+    /// <summary>Le journal en texte, du premier jour demandé à aujourd'hui.</summary>
+    public string EcrireLeJournal(DateOnly depuis, bool avecLesNotes) => JournalEnTexte.Ecrire(
+        [.. Journal.Where(j => j.Jour >= depuis)],
+        Profils.Count > 1 ? ProfilActif.Nom : null,
+        avecLesNotes,
+        e => e.Activite is { } a && !HeureConnue(a) ? null : HeureLocale(e.Le).ToString("HH:mm"));
 
     // --- Sauvegarde
 
@@ -468,7 +532,7 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
     private static Envie Assainir(Envie e) => e with
     {
         Titre = Couper(e.Titre, TitreMaximum), Note = Couper(e.Note, NoteMaximum),
-        Minutes = Math.Clamp(e.Minutes, 5, 1440), Effort = Math.Clamp(e.Effort, 1, 3), Ardeur = Math.Clamp(e.Ardeur, 1, 3),
+        Minutes = Math.Clamp(e.Minutes, 5, 1440), Effort = Math.Clamp(e.Effort, 1, 3), Ardeur = Math.Clamp(e.Ardeur, 1, 3), Reports = Math.Max(0, e.Reports),
     };
 
     private static Activite Assainir(Activite a) => a with

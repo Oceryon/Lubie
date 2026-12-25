@@ -9,7 +9,7 @@
             {
                 <label class="case">
                     <input type="checkbox" checked="@_choisies.Contains(idee)" @onchange="e => Cocher(idee, e.Value is true)" />
-                    <span>@idee.Titre<small>@Listes.Resume(idee)</small></span>
+                    <span>@idee.Titre<small>@Listes.Resume(idee, Carnet.Aujourdhui)</small></span>
                 </label>
             }
         </fieldset>
@@ -42,8 +42,8 @@
 
     private async Task Ajouter()
     {
-        var nombre = await Carnet.Piocher(_choisies);
+        var ajoutees = await Carnet.Piocher(_choisies);
         await _feuille.Fermer();
-        Messages.Dire(nombre == 1 ? "1 idée dans ta réserve" : $"{nombre} idées dans ta réserve");
+        Messages.Dire(ajoutees.Count == 1 ? "1 idée dans ta réserve" : $"{ajoutees.Count} idées dans ta réserve", "Annuler", () => Carnet.Retirer(ajoutees));
     }
 }

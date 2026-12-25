@@ -13,7 +13,8 @@
 
 @{
     var envies = Carnet.Envies;
-    var actives = envies.Where(e => !e.Realisee).ToList();
+    var actives = envies.Where(e => !e.Realisee && !Carnet.EstPassee(e)).ToList();
+    var passees = envies.Where(e => !e.Realisee && Carnet.EstPassee(e)).ToList();
     var genres = actives.Select(e => e.Categorie).Distinct().Order().ToList();
     var cherche = actives.Count >= RechercheUtile ? _recherche : "";
     var montrees = actives.Where(e => (_genre is null || e.Categorie == _genre) && Textes.Contient($"{e.Titre} {e.Note}", cherche)).ToList();
@@ -38,8 +39,9 @@ else if (actives.Count >= RechercheUtile)
     {
         <li @key="e.Id">
             <button type="button" class="ligne" @onclick="() => _fiche.Ouvrir(e)">
-                <span><strong>@e.Titre</strong><small>@Listes.Resume(e)</small></span>
-                @if (e.Ardeur == 3) { <span class="marque">Très envie</span> }
+                <span><strong>@e.Titre</strong><small>@Listes.Resume(e, Carnet.Aujourdhui)</small></span>
+                @if (Reste(e) is { } reste) { <span class="marque">@reste</span> }
+                else if (e.Ardeur == 3) { <span class="marque">Très envie</span> }
             </button>
         </li>
     }
@@ -49,7 +51,24 @@ else if (actives.Count >= RechercheUtile)
     <p class="discret rien">Aucune envie ne correspond.</p>
 }
 <button type="button" class="large" @onclick="() => _idees.Ouvrir()">Piocher des idées</button>
+<button type="button" class="large" @onclick="() => _liste.Ouvrir()">Coller une liste</button>
 
+@if (passees.Count > 0)
+{
+    <details class="filtres">
+        <summary>Date passée (@passees.Count)</summary>
+        <ul class="liste">
+            @foreach (var e in passees)
+            {
+                <li class="ligne" @key="e.Id">
+                    <div><strong>@e.Titre</strong><small>Jusqu'au @Mots.Date(e.JusquAu!.Value, Carnet.Aujourdhui)</small></div>
+                    <button type="button" @onclick="() => _fiche.Ouvrir(e)">Changer</button>
+                    <button type="button" class="lien" @onclick='() => Supprimer(e, "Envie laissée partir")'>Retirer</button>
+                </li>
+            }
+        </ul>
+    </details>
+}
 @if (realisees.Count > 0)
 {
     <details class="filtres">
@@ -65,10 +84,12 @@ else if (actives.Count >= RechercheUtile)
 
 <FeuilleEnvie @ref="_fiche" />
 <FeuilleIdees @ref="_idees" />
+<FeuilleListe @ref="_liste" />
 
 @code {
     private FeuilleEnvie _fiche = null!;
     private FeuilleIdees _idees = null!;
+    private FeuilleListe _liste = null!;
     /// <summary>En dessous, tout se voit d'un coup d'œil.</summary>
     private const int RechercheUtile = 8;
     private string _titre = "", _recherche = "";
@@ -76,7 +97,7 @@ else if (actives.Count >= RechercheUtile)
 
     protected override void OnParametersSet()
     {
-        if (_genre is { } g && Carnet.Envies.All(e => e.Realisee || e.Categorie != g)) _genre = null;
+        if (_genre is { } g && Carnet.Envies.All(e => e.Realisee || Carnet.EstPassee(e) || e.Categorie != g)) _genre = null;
     }
 
     protected override void OnInitialized()
@@ -122,16 +143,29 @@ else if (actives.Count >= RechercheUtile)
         _fiche.Ouvrir(Textes.EnvieRecue(champs.GetValueOrDefault("sujet"), champs.GetValueOrDefault("texte")));
     }
 
+    /// <summary>La date limite, quand elle approche.</summary>
+    private string? Reste(Envie envie) => envie.JusquAu is { } limite && limite.DayNumber - Carnet.Aujourdhui.DayNumber is var jours && jours <= Moteur.JoursDUrgence
+        ? Mots.Majuscule(Mots.Reste(jours)) : null;
+
     /// <summary>Un nom suffit ; le reste se précise après, si on veut.</summary>
     private async Task Ajouter()
     {
         if (string.IsNullOrWhiteSpace(_titre)) return;
+        if (Carnet.Semblable(_titre) is { } connue)
+        {
+            _titre = "";
+            if (connue.Realisee) Messages.Dire("Tu l'as déjà réalisée", "Remettre", () => Carnet.Enregistrer(connue with { Realisee = false }));
+            else Messages.Dire("Elle y est déjà", "Voir", () => Voir(connue));
+            return;
+        }
         var envie = await Carnet.Enregistrer(new Envie { Titre = _titre });
         (_titre, _recherche, _genre) = ("", "", null);
-        Messages.Dire("Envie notée", "Préciser", () =>
-        {
-            _fiche.Ouvrir(Carnet.Envie(envie.Id) ?? envie);
-            return Task.CompletedTask;
-        });
+        Messages.Dire("Envie notée", "Préciser", () => Voir(envie));
+    }
+
+    private Task Voir(Envie envie)
+    {
+        _fiche.Ouvrir(Carnet.Envie(envie.Id) ?? envie);
+        return Task.CompletedTask;
     }
 }

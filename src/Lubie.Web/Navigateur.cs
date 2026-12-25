@@ -24,5 +24,5 @@ internal sealed class StockageIndexedDb(IJSRuntime js) : IStockage
 internal sealed class Navigateur(Script script) : IAppareil
 {
     public string OuSontLesDonnees => "Tout reste dans ce navigateur, sur cet appareil. Vider les données du site efface le carnet.";
-    public Task Remettre(string nom, string contenu) => script.Appeler("telecharger", nom, contenu);
+    public Task Remettre(string nom, string contenu, string type, string titre) => script.Appeler("telecharger", nom, contenu, type);
 }
