@@ -1,6 +1,6 @@
-"""Publie la version web dans publication/web, prête pour une adresse en /Thymos/ (celle de GitHub Pages).
+"""Publie la version web dans publication/web, prête pour une adresse en /Lubie/ (celle de GitHub Pages).
 
-    python outils/publier-web.py [--base /Thymos/]
+    python outils/publier-web.py [--base /Lubie/]
 """
 import argparse
 import base64
@@ -14,13 +14,13 @@ RACINE = Path(__file__).resolve().parent.parent
 SORTIE = RACINE / "publication" / "web"
 
 lecteur = argparse.ArgumentParser()
-lecteur.add_argument("--base", default="/Thymos/")
+lecteur.add_argument("--base", default="/Lubie/")
 base = lecteur.parse_args().base
 
 brut = RACINE / "publication" / "brut"
 for dossier in (brut, SORTIE):
     shutil.rmtree(dossier, ignore_errors=True)
-subprocess.run(["dotnet", "publish", str(RACINE / "src/Thymos.Web"), "-c", "Release", "-o", str(brut), "--nologo", "-v", "q"], check=True)
+subprocess.run(["dotnet", "publish", str(RACINE / "src/Lubie.Web"), "-c", "Release", "-o", str(brut), "--nologo", "-v", "q"], check=True)
 shutil.copytree(brut / "wwwroot", SORTIE)
 shutil.rmtree(brut)
 
@@ -40,7 +40,7 @@ texte, nombre = re.subn(r'("hash":\s*")[^"]+(",\s*"url":\s*"index\.html")', lamb
 assert nombre == 1, "index.html absent du manifeste hors ligne"
 manifeste.write_text(texte, encoding="utf-8", newline="\n")
 
-# Une adresse intérieure rechargée (/Thymos/bilan) tombe sur 404.html : c'est la même page, qui se débrouille.
+# Une adresse intérieure rechargée (/Lubie/bilan) tombe sur 404.html : c'est la même page, qui se débrouille.
 shutil.copy(page, SORTIE / "404.html")
 # Sans ce fichier, GitHub Pages ignore les dossiers qui commencent par un tiret bas, dont _framework.
 (SORTIE / ".nojekyll").touch()

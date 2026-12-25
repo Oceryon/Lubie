@@ -1,0 +1,208 @@
+@page "/"
+@inherits Ecran
+@inject Moment Moment
+
+<PageTitle>Lubie</PageTitle>
+<Tete Titre="Maintenant" />
+
+<EnCours />
+
+<Ciel Question="Comment ça va ?" Niveau="Humeur?.Niveau" NiveauChanged="NoterNiveau" />
+
+@if (Humeur is { } humeur)
+{
+    <Choix T="int?" Libelle="Ton énergie" Options="Listes.Energies" Valeur="humeur.Energie" ValeurChanged="NoterEnergie" />
+    @if (_ecrit)
+    {
+        <div class="mot">
+            <label class="champ">Un mot sur ce moment
+                <textarea rows="2" maxlength="2000" @bind="_mot"></textarea>
+            </label>
+            <button type="button" @onclick="GarderLeMot">Garder</button>
+        </div>
+    }
+    else if (humeur.Note.Length > 0)
+    {
+        <button type="button" class="lien note-humeur" @onclick="EcrireUnMot">« @humeur.Note »</button>
+    }
+    else
+    {
+        <button type="button" class="lien" @onclick="EcrireUnMot">Ajouter un mot</button>
+    }
+}
+
+@{ var aujourdhui = Carnet.Activites.Where(a => a.Etat == Etat.Prevue && a.PrevueLe <= Carnet.Aujourdhui).OrderBy(a => a.PrevueLe).ToList(); }
+@if (aujourdhui.Count > 0)
+{
+    <section>
+        <h2>Prévu</h2>
+        <ul class="liste">
+            @foreach (var a in aujourdhui)
+            {
+                <li class="ligne">
+                    <div><strong>@a.Titre</strong>@if (a.PrevueLe < Carnet.Aujourdhui) { <small>@Mots.Jour(a.PrevueLe!.Value, Carnet.Aujourdhui)</small> }</div>
+                    <button type="button" @onclick="() => Demarrer(a)">Je m'y mets</button>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+<section>
+    <h2>Et si tu...</h2>
+    @if (Carnet.Envies.All(e => e.Realisee))
+    {
+        <div class="vide">
+            <p>Ta réserve d'envies est vide. Mets-y ce qui te ferait plaisir, Lubie te le ressortira au bon moment.</p>
+            <div class="actions">
+                <button type="button" class="fort" @onclick="() => _idees.Ouvrir()">Piocher des idées</button>
+                <button type="button" @onclick="() => _fiche.Ouvrir(null)">Écrire la mienne</button>
+            </div>
+        </div>
+    }
+    else
+    {
+        <Choix T="int" Libelle="Tu as" Options="Listes.Temps" Valeur="Moment.Minutes" ValeurChanged="m => Regler(() => Moment.Minutes = m)" />
+        <details class="filtres">
+            <summary>Préciser@(Filtres() is { Length: > 0 } f ? $" : {f}" : "")</summary>
+            <Choix T="Lieu" Libelle="Où ?" Options="Listes.Lieux" Valeur="Moment.Lieu" ValeurChanged="l => Regler(() => Moment.Lieu = l)" />
+            <Choix T="Compagnie" Libelle="Avec qui ?" Options="Listes.Compagnies" Valeur="Moment.Compagnie" ValeurChanged="c => Regler(() => Moment.Compagnie = c)" />
+            <label class="case"><input type="checkbox" checked="@Moment.Gratuit" @onchange="e => Regler(() => Moment.Gratuit = e.Value is true)" /><span>Gratuit seulement</span></label>
+        </details>
+
+        var propositions = Proposer();
+        if (propositions.Suggestions.Count == 0)
+        {
+            <div class="vide">
+                <p>Rien ne colle à ce moment. @Pourquoi(propositions.Ecartees)</p>
+                <div class="actions">
+                    <button type="button" @onclick="() => _fiche.Ouvrir(null)">Ajouter une envie</button>
+                    <button type="button" @onclick="() => _idees.Ouvrir()">Piocher des idées</button>
+                </div>
+            </div>
+        }
+        else
+        {
+            <ul class="suggestions">
+                @foreach (var s in propositions.Suggestions)
+                {
+                    <li class="suggestion" @key="s.Envie.Id">
+                        <h3>@s.Envie.Titre</h3>
+                        <p class="discret">@Listes.Resume(s.Envie)</p>
+                        @if (s.Envie.Note.Length > 0) { <p class="note"><TexteLie Texte="@s.Envie.Note" /></p> }
+                        @if (s.Raisons.Count > 0)
+                        {
+                            <p class="raisons">@Mots.Majuscule(string.Join(", ", s.Raisons))</p>
+                        }
+                        <div class="actions">
+                            <button type="button" class="fort" @onclick="() => Commencer(s.Envie)">Je m'y mets</button>
+                            <button type="button" @onclick="() => _jour.Planifier(s.Envie)">Planifier</button>
+                            <button type="button" class="lien" @onclick="() => Reporter(s.Envie)">Pas aujourd'hui</button>
+                        </div>
+                    </li>
+                }
+            </ul>
+            @if (propositions.ResteDesIdees)
+            {
+                <button type="button" class="large" @onclick="() => Suivantes(propositions)">Autres idées</button>
+            }
+        }
+    }
+</section>
+
+<RappelSauvegarde />
+
+<FeuilleJour @ref="_jour" />
+<FeuilleIdees @ref="_idees" />
+<FeuilleEnvie @ref="_fiche" />
+
+@code {
+    private FeuilleJour _jour = null!;
+    private FeuilleIdees _idees = null!;
+    private FeuilleEnvie _fiche = null!;
+    private bool _ecrit;
+    private string _mot = "";
+
+    private Humeur? Humeur => Carnet.HumeurRecente;
+
+    private Task NoterNiveau(int niveau) => Carnet.NoterHumeur(niveau);
+
+    private Task NoterEnergie(int? energie) => Carnet.NoterHumeur(Humeur!.Niveau, energie);
+
+    private void EcrireUnMot() => (_ecrit, _mot) = (true, Humeur?.Note ?? "");
+
+    private async Task GarderLeMot()
+    {
+        _ecrit = false;
+        if (Humeur is { } humeur) await Carnet.NoterHumeur(humeur.Niveau, note: _mot);
+    }
+
+    /// <summary>Un filtre changé, et les idées écartées méritent une seconde chance.</summary>
+    private void Regler(Action changer)
+    {
+        changer();
+        Moment.DejaVues.Clear();
+    }
+
+    private Propositions Proposer()
+    {
+        var contexte = new Contexte
+        {
+            Maintenant = Carnet.Maintenant, Humeur = Humeur?.Niveau, Energie = Humeur?.Energie ?? 2,
+            Minutes = Moment.Minutes, Lieu = Moment.Lieu, Compagnie = Moment.Compagnie, GratuitSeulement = Moment.Gratuit,
+            DejaVues = Moment.DejaVues,
+        };
+        var propositions = Carnet.Proposer(contexte);
+        if (propositions.Suggestions.Count > 0 || Moment.DejaVues.Count == 0) return propositions;
+        // Le tour est fait : on recommence.
+        Moment.DejaVues.Clear();
+        return Carnet.Proposer(contexte);
+    }
+
+    private void Suivantes(Propositions p) => Moment.DejaVues.UnionWith(p.Suggestions.Select(s => s.Envie.Id));
+
+    private async Task Commencer(Envie envie)
+    {
+        var activite = await Carnet.Commencer(envie);
+        Messages.Dire("Bon moment à toi", "Annuler", () => Carnet.Supprimer(activite));
+    }
+
+    private async Task Demarrer(Activite activite)
+    {
+        var annuler = await Carnet.Demarrer(activite);
+        Messages.Dire("Bon moment à toi", "Annuler", annuler);
+    }
+
+    private async Task Reporter(Envie envie)
+    {
+        await Carnet.Reporter(envie);
+        Messages.Dire("Elle reviendra demain", "Annuler", () => Carnet.Enregistrer(envie));
+    }
+
+    private string Filtres()
+    {
+        var mots = new List<string>();
+        if (Moment.Lieu != Lieu.PeuImporte) mots.Add(Mots.Nom(Moment.Lieu).ToLower(Mots.Francais));
+        if (Moment.Compagnie != Compagnie.PeuImporte) mots.Add(Mots.Nom(Moment.Compagnie).ToLower(Mots.Francais));
+        if (Moment.Gratuit) mots.Add("gratuit");
+        return string.Join(", ", mots);
+    }
+
+    private static string Pourquoi(IReadOnlyDictionary<Obstacle, int> ecartees)
+    {
+        if (ecartees.Count == 0) return "";
+        var (obstacle, nombre) = ecartees.MaxBy(e => e.Value);
+        var s = nombre > 1;
+        var sujet = s ? $"{nombre} envies" : "Une envie";
+        return obstacle switch
+        {
+            Obstacle.Duree => $"{sujet} {(s ? "demandent" : "demande")} plus de temps.",
+            Obstacle.Energie => $"{sujet} {(s ? "demandent" : "demande")} plus d'énergie.",
+            Obstacle.Lieu => $"{sujet} {(s ? "se font" : "se fait")} ailleurs.",
+            Obstacle.Compagnie => $"{sujet} {(s ? "ne se font" : "ne se fait")} pas dans cette compagnie.",
+            Obstacle.Cout => $"{sujet} {(s ? "ne sont pas gratuites" : "n'est pas gratuite")}.",
+            Obstacle.Reportee => $"{sujet} {(s ? "sont reportées" : "est reportée")} à demain.",
+            _ => $"{sujet} {(s ? "sont déjà prévues" : "est déjà prévue")}.",
+        };
+    }
+}

@@ -1,0 +1,74 @@
+using System.Globalization;
+
+namespace Lubie.Coeur;
+
+/// <summary>Les mots de l'interface qui dépendent d'une donnée.</summary>
+public static class Mots
+{
+    public static readonly CultureInfo Francais = CultureInfo.GetCultureInfo("fr-FR");
+
+    public static string Humeur(int niveau) => niveau switch
+    {
+        1 => "Au plus bas",
+        2 => "Pas terrible",
+        3 => "Ça va",
+        4 => "Bien",
+        _ => "Au plus haut",
+    };
+
+    public static string Energie(int niveau) => niveau switch { 1 => "À plat", 2 => "Correcte", _ => "À revendre" };
+
+    public static string Effort(int niveau) => niveau switch { 1 => "Léger", 2 => "Moyen", _ => "Soutenu" };
+
+    public static string Ardeur(int niveau) => niveau switch { 1 => "Un peu", 2 => "Bien", _ => "Très" };
+
+    public static string Nom(Categorie c) => c switch
+    {
+        Categorie.Bouger => "Bouger",
+        Categorie.Creer => "Créer",
+        Categorie.Apprendre => "Apprendre",
+        Categorie.SeReposer => "Se reposer",
+        Categorie.VoirDuMonde => "Voir du monde",
+        Categorie.Decouvrir => "Découvrir",
+        Categorie.ChezSoi => "Chez soi",
+        _ => "Jouer",
+    };
+
+    public static string Nom(Lieu l) => l switch { Lieu.Maison => "À la maison", Lieu.Dehors => "Dehors", _ => "Peu importe" };
+
+    public static string Nom(Compagnie c) => c switch { Compagnie.Seul => "En solo", Compagnie.Accompagne => "À plusieurs", _ => "Peu importe" };
+
+    public static string Nom(Cout c) => c switch { Cout.Gratuit => "Gratuit", Cout.Petit => "Petit budget", _ => "Gros budget" };
+
+    public static string Duree(int minutes) => minutes switch
+    {
+        < 60 => $"{minutes} min",
+        240 => "Demi-journée",
+        >= 480 => "Journée",
+        _ when minutes % 60 == 0 => $"{minutes / 60} h",
+        _ => $"{minutes / 60} h {minutes % 60:00}",
+    };
+
+    /// <summary>Une durée écoulée, arrondie : « 3 semaines ».</summary>
+    public static string Depuis(int jours) => jours switch
+    {
+        <= 1 => "1 jour",
+        < 14 => $"{jours} jours",
+        < 60 => $"{jours / 7} semaines",
+        < 730 => $"{jours / 30} mois",
+        _ => $"{jours / 365} ans",
+    };
+
+    public static string Jour(DateOnly jour, DateOnly aujourdhui) => (jour.DayNumber - aujourdhui.DayNumber) switch
+    {
+        0 => "Aujourd'hui",
+        1 => "Demain",
+        -1 => "Hier",
+        _ when jour.Year == aujourdhui.Year => Majuscule(jour.ToString("dddd d MMMM", Francais)),
+        _ => Majuscule(jour.ToString("dddd d MMMM yyyy", Francais)),
+    };
+
+    public static string Compte(int nombre, string un, string plusieurs) => $"{nombre} {(nombre > 1 ? plusieurs : un)}";
+
+    public static string Majuscule(string texte) => char.ToUpper(texte[0], Francais) + texte[1..];
+}

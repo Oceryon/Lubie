@@ -3,12 +3,12 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <Version>1.1.0</Version>
-    <Product>Thymos</Product>
+    <Version>1.2.0</Version>
+    <Product>Lubie</Product>
     <Company>Oceryon</Company>
     <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
     <!-- Les fichiers publiés ne doivent pas citer le chemin du PC qui les a compilés. -->
-    <PathMap>$(MSBuildThisFileDirectory)=/thymos/</PathMap>
+    <PathMap>$(MSBuildThisFileDirectory)=/lubie/</PathMap>
     <NuGetAuditMode>all</NuGetAuditMode>
     <NuGetAuditLevel>low</NuGetAuditLevel>
   </PropertyGroup>

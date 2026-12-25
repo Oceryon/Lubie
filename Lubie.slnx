@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Lubie.Coeur/Lubie.Coeur.csproj" />
+    <Project Path="src/Lubie.Ecrans/Lubie.Ecrans.csproj" />
+    <Project Path="src/Lubie.Web/Lubie.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Lubie.Tests/Lubie.Tests.csproj" />
+  </Folder>
+</Solution>

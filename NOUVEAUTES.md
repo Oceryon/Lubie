@@ -1,5 +1,10 @@
 # Nouveautés
 
+## 1.2.0
+
+- **Thymos devient Lubie.** L'appli Android se met à jour par-dessus l'ancienne et garde le carnet ; les sauvegardes déjà faites se reprennent.
+- La version web change d'adresse : https://oceryon.github.io/Lubie/. Dans le même navigateur, le carnet s'y retrouve. Sur iPhone, une appli posée sur l'écran d'accueil a ses propres données : fais d'abord une sauvegarde dans l'ancienne.
+
 ## 1.1.0
 
 - **Journal** (depuis Bilan) : tes humeurs et tes activités jour par jour, avec les mots que tu leur as laissés. Tout s'y corrige, et un moment oublié s'y ajoute après coup. Depuis la courbe, « Voir ce jour » y mène.

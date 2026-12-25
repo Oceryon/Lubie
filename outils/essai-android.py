@@ -1,8 +1,8 @@
-"""Se sert de Thymos sur un Android branché ou simulé, comme le ferait quelqu'un.
+"""Se sert de Lubie sur un Android branché ou simulé, comme le ferait quelqu'un.
 
-    python outils/essai-android.py Thymos.apk dossier-des-captures [version-precedente.apk]
+    python outils/essai-android.py Lubie.apk dossier-des-captures [version-precedente.apk]
 
-ATTENTION : il efface les données de Thymos sur l'appareil. À lancer sur un simulateur.
+ATTENTION : il efface les données de Lubie sur l'appareil. À lancer sur un simulateur.
 Avec la version précédente, il vérifie d'abord que la mise à jour garde le carnet.
 """
 import re
@@ -142,14 +142,14 @@ def raccourcis_de_l_icone():
 def reprise():
     """Reprendre une sauvegarde dans une appli vide."""
     adb("shell", "pm", "clear", APPLI)
-    adb("push", str(Path(__file__).parent.parent / "publication" / "demo.json"), "/sdcard/Download/thymos-demo.json")
+    adb("push", str(Path(__file__).parent.parent / "publication" / "demo.json"), "/sdcard/Download/lubie-demo.json")
     adb("shell", "content", "call", "--method", "scan_volume", "--uri", "content://media", "--arg", "external_primary")
     lancer()
     attendre("Comment ça va ?", 60)
     toucher("Réglages")
     adb("shell", "input", "swipe", "500", "1500", "500", "700", "400")
     toucher("Reprendre une sauvegarde")
-    choisir_le_fichier("thymos-demo.json")
+    choisir_le_fichier("lubie-demo.json")
     adb("shell", "input", "swipe", "500", "700", "500", "1500", "400")
     attendre("Alix")
     capturer("8-reprise")
@@ -171,7 +171,9 @@ try:
         toucher("Marcher sans but")
         toucher("Ajouter 1 idée")
         toucher("Pas terrible")
+        icone = activite()
         adb("install", "-r", apk)
+        assert activite() == icone, f"l'icône de l'écran d'accueil disparaîtrait : {icone} devient {activite()}"
         lancer()
         attendre("Comment ça va ?", 60)
         toucher("Envies")
