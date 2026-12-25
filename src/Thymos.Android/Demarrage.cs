@@ -1,6 +1,7 @@
 using System.Globalization;
 using AndroidX.Core.View;
 using Microsoft.AspNetCore.Components.WebView.Maui;
+using Microsoft.Maui.Platform;
 using Thymos.Coeur;
 using Thymos.Ecrans;
 
@@ -51,6 +52,13 @@ public sealed class PagePrincipale : ContentPage
     {
         if (Platform.CurrentActivity?.Window is not { } fenetre) return;
         var clair = Application.Current!.RequestedTheme != AppTheme.Dark;
+        // Depuis Android 15, les barres sont transparentes et laissent voir la page ; avant, elles ont leur propre couleur.
+        if (!OperatingSystem.IsAndroidVersionAtLeast(35))
+        {
+            var fond = (clair ? Clair : Sombre).ToPlatform();
+            fenetre.SetStatusBarColor(fond);
+            fenetre.SetNavigationBarColor(fond);
+        }
         if (WindowCompat.GetInsetsController(fenetre, fenetre.DecorView) is not { } barres) return;
         barres.AppearanceLightStatusBars = clair;
         barres.AppearanceLightNavigationBars = clair;
