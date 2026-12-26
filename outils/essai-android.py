@@ -214,7 +214,16 @@ def soleils_de_l_accueil():
         time.sleep(2)
     capturer("17-soleils")
     toucher("Au plus haut")
-    attendre("Noté : au plus haut", 60)
+    try:
+        attendre("Noté : au plus haut", 20)
+    except AssertionError:
+        # Le message dure sept secondes, et ce simulateur met parfois autant à décrire l'écran. Deux fois de suite, ce serait un défaut.
+        dire("La confirmation du soleil n'a pas été vue, deuxième appui")
+        adb("shell", "input", "keyevent", "HOME")
+        time.sleep(2)
+        adb("shell", "am", "kill", APPLI)
+        toucher("Au plus haut")
+        attendre("Noté : au plus haut", 20)
     attendre("Annuler")
     capturer("18-note")
     toucher("Bilan")

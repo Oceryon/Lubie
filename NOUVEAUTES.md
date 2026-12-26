@@ -2,7 +2,7 @@
 
 ## 1.6.0
 
-- **Des mises à jour sans y penser** : sur Android, Lubie trouve ses nouvelles versions, les télécharge en Wi-Fi et les installe quand tu ne t'en sers pas. Android demande ton accord une fois ; avant Android 12, il le demande à chaque version.
+- **Mises à jour automatiques** : sur Android, Lubie trouve ses nouvelles versions, les télécharge en Wi-Fi et les installe quand tu ne t'en sers pas. Android demande ton accord une fois ; avant Android 12, il le demande à chaque version.
 - Pour cela, et pour rien d'autre, l'appli Android a maintenant accès à Internet : elle demande à GitHub s'il y a du nouveau. Ton carnet reste sur ton téléphone, et la page qui le montre reste coupée d'Internet. Tu peux refuser : Lubie ne se connecte alors plus d'elle-même.
 
 ## 1.5.1
