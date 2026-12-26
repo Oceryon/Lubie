@@ -26,9 +26,14 @@ public static class Demarrage
 
 public sealed class Appli : Application
 {
+    private PagePrincipale? _page;
+
     protected override Window CreateWindow(IActivationState? activationState)
     {
-        var fenetre = new Window(new PagePrincipale()) { Title = "Lubie" };
+        // Android a recréé l'écran : MAUI laisse vivre l'ancienne page web, qui se redessinerait pour personne.
+        _page?.Fermer();
+        _page = new PagePrincipale();
+        var fenetre = new Window(_page) { Title = "Lubie" };
         // Rouvert le lendemain, le téléphone montrerait sinon les idées de la veille.
         fenetre.Resumed += (_, _) => IPlatformApplication.Current?.Services.GetRequiredService<Carnet>().Rafraichir();
         return fenetre;
@@ -54,6 +59,8 @@ public sealed class PagePrincipale : ContentPage
         Application.Current!.RequestedThemeChanged += (_, _) => AccorderLesBarres();
         Loaded += (_, _) => AccorderLesBarres();
     }
+
+    public void Fermer() => _vue.Handler?.DisconnectHandler();
 
     /// <summary>Laisse la place du clavier en bas de la page.</summary>
     public static void Degager(double hauteur)

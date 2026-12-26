@@ -11,7 +11,11 @@ public static class Nouveautes
     public static string Version { get; } = typeof(Nouveautes).Assembly.GetName().Version?.ToString(3) ?? "";
 
     private static IReadOnlyList<Nouveaute>? _cetteVersion;
-    public static IReadOnlyList<Nouveaute> CetteVersion => _cetteVersion ??= Lire(Fichier(), Version);
+    /// <summary>Ce qu'apporte la 1.5, corrections comprises : la 1.5.1 raconte aussi la 1.5.0 à qui l'a sautée.</summary>
+    public static IReadOnlyList<Nouveaute> CetteVersion => _cetteVersion ??= Lire(Fichier(), Serie(Version));
+
+    /// <summary>« 1.5 » pour « 1.5.1 ».</summary>
+    public static string Serie(string version) => string.Join('.', version.Split('.').Take(2));
 
     private static string Fichier()
     {
@@ -22,11 +26,12 @@ public static class Nouveautes
         return lecteur.ReadToEnd().Replace("« ", "«\u00a0").Replace(" »", "\u00a0»").Replace(" :", "\u00a0:").Replace(" ?", "\u00a0?");
     }
 
-    /// <summary>Les points de la section d'une version ; vide si elle n'en a pas.</summary>
-    public static IReadOnlyList<Nouveaute> Lire(string fichier, string version) =>
+    /// <summary>Les points des sections d'une série, « 1.5 » ; vide si elle n'en a pas.</summary>
+    public static IReadOnlyList<Nouveaute> Lire(string fichier, string serie) =>
     [
         .. fichier.ReplaceLineEndings("\n").Split('\n')
-            .SkipWhile(l => l != $"## {version}").Skip(1).TakeWhile(l => !l.StartsWith("## ", StringComparison.Ordinal))
+            .SkipWhile(l => !l.StartsWith($"## {serie}.", StringComparison.Ordinal))
+            .TakeWhile(l => !l.StartsWith("## ", StringComparison.Ordinal) || l.StartsWith($"## {serie}.", StringComparison.Ordinal))
             .Where(l => l.StartsWith("- ", StringComparison.Ordinal)).Select(l => Decouper(l[2..])),
     ];
 

@@ -424,8 +424,8 @@ public sealed class Carnet(IStockage stockage, TimeProvider horloge)
 
     public Task MontrerLesBonsMoments(bool oui) => Regler(Reglages with { BonsMoments = oui });
 
-    /// <summary>Vrai une fois après chaque mise à jour, si elle apporte quelque chose à dire.</summary>
-    public bool NouveautesAMontrer => Reglages.VersionVue != Nouveautes.Version && Nouveautes.CetteVersion.Count > 0;
+    /// <summary>Vrai une fois après une mise à jour qui apporte quelque chose à dire. De la 1.5.0 à la 1.5.1, une simple correction, rien ne s'annonce.</summary>
+    public bool NouveautesAMontrer => Nouveautes.Serie(Reglages.VersionVue) != Nouveautes.Serie(Nouveautes.Version) && Nouveautes.CetteVersion.Count > 0;
 
     public Task NouveautesVues() => Regler(Reglages with { VersionVue = Nouveautes.Version });
 

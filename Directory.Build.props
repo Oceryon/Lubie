@@ -3,7 +3,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <Version>1.5.0</Version>
+    <Version>1.5.1</Version>
     <Product>Lubie</Product>
     <Company>Oceryon</Company>
     <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
