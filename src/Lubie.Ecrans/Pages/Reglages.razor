@@ -43,9 +43,21 @@
     <label class="case"><input type="checkbox" checked="@Carnet.Reglages.BonsMoments" @onchange="e => Carnet.MontrerLesBonsMoments(e.Value is true)" /><span>Me rappeler un bon moment<small>Tiré de ton journal, à l'écran « Maintenant », quand ton humeur est basse.</small></span></label>
 </section>
 
+@if (Appareil.Versions is { } versions)
+{
+    <section>
+        <h2>Mises à jour</h2>
+        <label class="case"><input type="checkbox" checked="@versions.Installateur.Voulue" @onchange="e => versions.Vouloir(e.Value is true)" /><span>Se mettre à jour toute seule<small>Lubie demande à GitHub s'il existe une version plus récente, la télécharge en Wi-Fi et l'installe quand tu ne t'en sers pas. Elle ne va sur Internet que pour cela.</small></span></label>
+        <div class="actions">
+            @if (versions.Installateur is { Voulue: true, Autorise: false }) { <button type="button" class="fort" @onclick="versions.Installateur.DemanderLAccord">Donner l'accord d'Android</button> }
+            <BoutonVersion />
+        </div>
+    </section>
+}
+
 <section>
     <h2>Tes données</h2>
-    <p>@Appareil.OuSontLesDonnees Lubie n'envoie rien, à personne. Personne d'autre que toi n'en a donc de copie : garde une sauvegarde.</p>
+    <p>@Appareil.OuSontLesDonnees Rien n'en part, vers personne. Personne d'autre que toi n'en a donc de copie : garde une sauvegarde.</p>
     @if (_miseEnGarde is not null) { <p class="soutien garde">@_miseEnGarde</p> }
     <div class="actions">
         <button type="button" class="fort" @onclick="() => _sauvegarde.Ouvrir()">Faire une sauvegarde</button>
@@ -64,9 +76,7 @@
     <p>Lubie @Nouveautes.Version. Une lubie, c'est une envie qui prend d'un coup. Autant la noter.</p>
     <div class="actions">
         @if (Nouveautes.CetteVersion.Count > 0) { <button type="button" @onclick="() => _nouveautes.Ouvrir()">Ce qui change</button> }
-        @if (Appareil.PageDesVersions is { } versions) { <a class="bouton" href="@versions" target="_blank" rel="noopener">Voir la dernière version</a> }
     </div>
-    @if (Appareil.PageDesVersions is not null) { <p class="discret">Lubie n'a pas accès à Internet : elle ne peut pas savoir s'il y en a une plus récente. La page s'ouvre dans ton navigateur.</p> }
     <p class="discret">Ce n'est pas un outil médical. Si tu vas mal, le <a href="tel:3114">3114</a> répond jour et nuit, gratuitement.</p>
     <p class="discret">Logiciel libre sous licence GPL 3, code sur <a href="https://github.com/Oceryon/Lubie" target="_blank" rel="noopener">GitHub</a>.</p>
 </section>
@@ -119,7 +129,19 @@
     private string _nom = "";
     private bool _confirme;
 
-    protected override async Task OnInitializedAsync() => _miseEnGarde = await Appareil.MiseEnGarde();
+    protected override async Task OnInitializedAsync()
+    {
+        if (Appareil.Versions is { } v) v.Change += Suivre;
+        _miseEnGarde = await Appareil.MiseEnGarde();
+    }
+
+    private void Suivre() => InvokeAsync(StateHasChanged);
+
+    public override void Dispose()
+    {
+        if (Appareil.Versions is { } v) v.Change -= Suivre;
+        base.Dispose();
+    }
 
     private async Task PoserLesSoleils()
     {

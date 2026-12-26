@@ -1,0 +1,32 @@
+@inherits Ecran
+@inject IAppareil Appareil
+@* Installe la nouvelle version, ou la cherche s'il n'y en a pas de connue. *@
+<button type="button" class="@(V.Nouvelle is null ? "" : "fort")" disabled="@(_occupe || V.Avance is not null || V.SInstalle)" @onclick="Faire">
+    @(V.SInstalle ? "Installation..." : V.Avance is { } part ? $"Téléchargement, {part} %" : _occupe ? "Un instant..." : V.Nouvelle is { } v ? $"Installer Lubie {v}" : "Chercher une nouvelle version")
+</button>
+
+@code {
+    private bool _occupe;
+    private MiseAJour V => Appareil.Versions!;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        V.Change += Suivre;
+    }
+
+    private void Suivre() => InvokeAsync(StateHasChanged);
+
+    private async Task Faire()
+    {
+        _occupe = true;
+        try { if ((V.Nouvelle is null ? await V.Chercher(true) : await V.Maintenant()) is { } dit) Messages.Dire(dit); }
+        finally { _occupe = false; }
+    }
+
+    public override void Dispose()
+    {
+        V.Change -= Suivre;
+        base.Dispose();
+    }
+}

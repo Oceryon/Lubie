@@ -1,0 +1,47 @@
+@inherits Ecran
+@inject IAppareil Appareil
+@* En bas de « Maintenant », seulement quand Lubie a besoin de quelqu'un : sinon elle se met à jour sans rien dire. *@
+@if (Appareil.Versions is { } v)
+{
+    @if (v.Installateur is { Voulue: true, Autorise: false, Proposee: false })
+    {
+        <section class="soutien rappel">
+            <h2>Des mises à jour sans y penser</h2>
+            <p>Lubie peut installer seule ses nouvelles versions, quand tu ne t'en sers pas. Android demande ton accord une fois&nbsp;: coche «&nbsp;Autoriser cette source&nbsp;».</p>
+            <div class="actions">
+                <button type="button" class="fort" @onclick="Accepter">Continuer</button>
+                <button type="button" class="lien" @onclick="() => v.Vouloir(false)">Non merci</button>
+            </div>
+        </section>
+    }
+    else if (v.Installateur.Voulue && v.Nouvelle is { } neuve && (!v.Installateur.Autorise || v.AConfirmer))
+    {
+        <section class="soutien rappel">
+            <h2>Lubie @neuve est disponible</h2>
+            <p>@(v.AConfirmer ? "Ce téléphone te demandera de confirmer." : "Android demande ton accord une fois\u00a0: coche «\u00a0Autoriser cette source\u00a0».")</p>
+            <div class="actions"><BoutonVersion /></div>
+        </section>
+    }
+}
+
+@code {
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        if (Appareil.Versions is { } v) v.Change += Suivre;
+    }
+
+    private void Suivre() => InvokeAsync(StateHasChanged);
+
+    private void Accepter()
+    {
+        Appareil.Versions!.Vouloir(true);
+        Appareil.Versions.Installateur.DemanderLAccord();
+    }
+
+    public override void Dispose()
+    {
+        if (Appareil.Versions is { } v) v.Change -= Suivre;
+        base.Dispose();
+    }
+}

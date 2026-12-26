@@ -24,6 +24,16 @@ Le chiffrement d'une sauvegarde se fait dans `lubie.js`, avec ce que tout naviga
 
 Un texte partagé ou un raccourci de l'icône devient une adresse de l'appli : `envies#nouvelle`, `envies#recue?sujet=...&texte=...`, `journal`, `humeur-1` à `humeur-5` (les soleils de l'écran d'accueil, `Soleils.cs`). Sur Android, `MainActivity` la dépose dans `Demandes`, et le cadre s'y rend quand le carnet est ouvert. Sur le web, c'est le mode hors ligne (`service-worker.published.js`) qui lit le partage. Le texte passe après un dièse : cette partie d'une adresse n'est jamais envoyée au site.
 
+## Les mises à jour sur Android
+
+`MiseAJour.cs`, dans le cœur, est le seul code qui va sur Internet. Il ne reçoit qu'un numéro de version et un dossier, jamais le carnet. Il lit l'adresse vers laquelle renvoie `releases/latest` (le guichet pour programmes de GitHub se ferme après soixante demandes par heure et par adresse), prend l'APK et son empreinte, et ne garde le fichier que si les deux s'accordent. Chaque renvoi est vérifié : GitHub ou son hébergement de fichiers, en HTTPS, rien d'autre.
+
+`Platforms/Android/MiseAJour.cs` fait le reste : Android réveille Lubie une fois par jour en Wi-Fi (`Reveil`), ou quelques minutes après qu'on l'a quittée si une version est prête. Elle ne se remplace ni sous les yeux de la personne, ni pendant qu'une feuille est ouverte ou qu'un mot s'écrit. Android vérifie que la signature est la même. S'il veut une confirmation et que personne ne regarde, un bouton l'attend à l'ouverture suivante.
+
+Trois barrières gardent la promesse « Internet pour les mises à jour seulement » : la page du carnet a `BlockNetworkLoads`, `reseau.xml` ne fait confiance qu'à GitHub, et la compilation échoue si une permission s'ajoute, si un autre fichier va sur Internet ou si celui-ci parle du carnet.
+
+Ne jamais changer les noms `io.github.oceryon.thymos.MiseAJour` et `.Installation` : une demande déjà programmée viserait un composant disparu.
+
 ## La suite : le partage
 
 La reprise d'une sauvegarde fait déjà la fusion. Il manque, pour un usage à plusieurs :
@@ -47,7 +57,7 @@ La clé de signature est dans les secrets du dépôt (`CLE_ANDROID`, `CLE_ANDROI
 - `outils/publier-web.py` : prépare le site.
 - `outils/demonstration.py` : écrit un carnet d'exemple.
 - `outils/captures.mjs` : se sert des écrans, les photographie et vérifie le mode hors ligne. Ses cinq parties peuvent tourner en même temps.
-- `outils/essai-android.py` : se sert de l'appli sur un Android branché ou simulé, mise à jour depuis la version précédente comprise. Il efface les données de Lubie : pas sur un téléphone où l'on s'en sert.
+- `outils/essai-android.py` : se sert de l'appli sur un Android branché ou simulé, mise à jour depuis la version précédente et mise à jour automatique comprises. Il efface les données de Lubie : pas sur un téléphone où l'on s'en sert.
 - `outils/icones.py` : dessine les icônes web.
 
 ## Les restes de l'ancien nom

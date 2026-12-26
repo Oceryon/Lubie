@@ -1,9 +1,10 @@
 """Se sert de Lubie sur un Android branché ou simulé, comme le ferait quelqu'un.
 
-    python outils/essai-android.py Lubie.apk dossier-des-captures [version-precedente.apk]
+    python outils/essai-android.py Lubie.apk dossier-des-captures [version-precedente.apk [version-qui-se-croit-ancienne.apk]]
 
 ATTENTION : il efface les données de Lubie sur l'appareil. À lancer sur un simulateur.
 Avec la version précédente, il vérifie d'abord que la mise à jour garde le carnet.
+Avec une version qui se croit 1.0.0, il vérifie qu'elle trouve la version publiée et s'installe seule.
 """
 import re
 import subprocess
@@ -15,6 +16,7 @@ from pathlib import Path
 APPLI = "io.github.oceryon.thymos"
 apk, captures = sys.argv[1], Path(sys.argv[2])
 precedente = sys.argv[3] if len(sys.argv) > 3 else None
+ancienne = sys.argv[4] if len(sys.argv) > 4 else None
 captures.mkdir(parents=True, exist_ok=True)
 
 
@@ -68,7 +70,11 @@ def absent(texte):
 
 def serie():
     """« 1.5 » quand la 1.5.1 est installée."""
-    return re.search(r"versionName=(\d+\.\d+)", adb("shell", "dumpsys", "package", APPLI))[1]
+    return version().rpartition(".")[0]
+
+
+def version():
+    return re.search(r"versionName=([\d.]+)", adb("shell", "dumpsys", "package", APPLI))[1]
 
 
 def capturer(nom):
@@ -208,7 +214,16 @@ def soleils_de_l_accueil():
         time.sleep(2)
     capturer("17-soleils")
     toucher("Au plus haut")
-    attendre("Noté : au plus haut", 60)
+    try:
+        attendre("Noté : au plus haut", 20)
+    except AssertionError:
+        # Le message dure sept secondes, et ce simulateur met parfois autant à décrire l'écran. Deux fois de suite, ce serait un défaut.
+        dire("La confirmation du soleil n'a pas été vue, deuxième appui")
+        adb("shell", "input", "keyevent", "HOME")
+        time.sleep(2)
+        adb("shell", "am", "kill", APPLI)
+        toucher("Au plus haut")
+        attendre("Noté : au plus haut", 20)
     attendre("Annuler")
     capturer("18-note")
     toucher("Bilan")
@@ -225,16 +240,111 @@ def soleils_de_l_accueil():
     dire("Un soleil de l'écran d'accueil note l'humeur")
 
 
-def page_des_versions():
-    """L'appli n'a pas Internet : c'est le navigateur qui doit s'ouvrir."""
-    if "No activity" in adb("shell", "cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.VIEW", "-d", "https://github.com/"):
-        return dire("Pas de navigateur sur ce téléphone : page des versions non essayée")
+def hors_ligne():
+    """Sans réseau, tout marche, et la recherche d'une version le dit sans rien casser."""
+    adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
     rouvrir("Réglages")
-    tout_en_bas()
-    toucher("Voir la dernière version")
-    ailleurs()
-    capturer("20-versions")
-    dire("La page des versions s'ouvre dans le navigateur")
+    trouver("Chercher une nouvelle version")
+    capturer("20-mises-a-jour")
+    toucher("Chercher une nouvelle version")
+    attendre("GitHub ne répond pas", 30)
+    adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
+    journal = adb("logcat", "-d", "-s", "Lubie:I")
+    assert "Page coupée d'Internet : True" in journal, f"la page qui montre le carnet peut aller sur Internet : {journal[-400:]}"
+    # Le réseau met un moment à revenir.
+    fin = time.time() + 90
+    while not any("Tu as la dernière version" in t for t, _, _ in ecran()):
+        assert time.time() < fin, "la recherche ne marche pas, réseau revenu"
+        if any(t == "Chercher une nouvelle version" for t, _, _ in ecran()):
+            toucher("Chercher une nouvelle version")
+        time.sleep(1)
+    dire("Hors ligne la recherche le dit, et la page du carnet n'a pas accès à Internet")
+
+
+def trouver(texte):
+    """Descend jusqu'à ce que ce texte soit à l'écran, loin des bords."""
+    for _ in range(8):
+        if any(texte in t and 400 < y < 2000 for t, _, y in ecran()):
+            return
+        adb("shell", "input", "swipe", "500", "1500", "500", "900", "400")
+        time.sleep(1)
+    raise AssertionError(f"« {texte} » introuvable")
+
+
+def toute_seule():
+    """L'appli dépassée trouve la version publiée et s'installe sans que personne ne la regarde ni ne confirme."""
+    def heure():
+        return adb("shell", "date", "+%m-%d_%H:%M:%S.000").strip().replace("_", " ")
+
+    def journal():
+        return adb("logcat", "-d", "-T", depuis, "-s", "Lubie:I")
+
+    def reveiller(numero):
+        # Le système attend parfois encore que l'appli quitte l'écran.
+        for _ in range(20):
+            r = subprocess.run(["adb", "shell", "cmd", "jobscheduler", "run", "-f", APPLI, str(numero)], capture_output=True, timeout=120)
+            rendu = (r.stdout + r.stderr).decode(errors="replace")
+            if "Running job" in rendu:
+                break
+            time.sleep(2)
+        else:
+            raise AssertionError(f"Android ne réveille pas Lubie : {rendu}")
+        fin = time.time() + 240
+        while version() == "1.0.0":
+            assert time.time() < fin, f"la nouvelle version ne s'est pas installée : {journal()[-800:]}"
+            time.sleep(2)
+        assert "PendingUserAction" not in journal(), f"Android a demandé une confirmation : {journal()[-600:]}"
+
+    def accueil():
+        adb("shell", "input", "keyevent", "KEYCODE_HOME")
+        time.sleep(3)
+
+    adb("uninstall", APPLI)
+    adb("install", ancienne)
+    assert version() == "1.0.0", version()
+    depuis = heure()
+    lancer()
+    attendre("Comment ça va ?", 90)
+    toucher("Pas terrible")
+    trouver("Continuer")
+    capturer("21-proposition")
+    toucher("Continuer")
+    toucher("Allow from this source")
+    capturer("22-accord")
+    # Android ferme parfois l'appli à qui il donne ce droit.
+    adb("shell", "input", "keyevent", "BACK")
+    time.sleep(2)
+    lancer()
+    attendre("Comment ça va ?", 60)
+    absent("Continuer")
+    rouvrir("Réglages")
+    trouver("Installer Lubie")
+    capturer("23-version-trouvee")
+    accueil()
+    reveiller(2)
+    apres = version()
+    lancer()
+    attendre("Comment ça va ?", 90)
+    toucher("Bilan")
+    toucher("Ouvrir le journal")
+    attendre("Pas terrible")
+    dire(f"Quittée, l'appli passe seule de la 1.0.0 à la {apres}, sans rien demander, et garde le carnet")
+
+    # Une fois par jour, même si personne ne l'ouvre : Lubie n'est plus en mémoire et n'a rien téléchargé.
+    # Android demande une confirmation à qui s'est déjà remplacé il y a moins de trente secondes.
+    time.sleep(35)
+    adb("uninstall", APPLI)
+    adb("install", ancienne)
+    lancer()
+    attendre("Comment ça va ?", 90)
+    accueil()
+    adb("shell", "am", "kill", APPLI)
+    adb("shell", "appops", "set", APPLI, "REQUEST_INSTALL_PACKAGES", "allow")
+    depuis = heure()
+    reveiller(1)
+    lancer()
+    attendre("Comment ça va ?", 90)
+    dire(f"Réveillée par Android sans avoir été ouverte, elle passe à la {version()}")
 
 
 def rouvrir(ecran_voulu):
@@ -495,7 +605,7 @@ try:
 
     # L'échec de l'un n'empêche pas de voir les suivants.
     rates = []
-    for essai in (partage_recu, raccourcis_de_l_icone, ecran_recree, reprise, soleils_de_l_accueil, page_des_versions, journal_emporte, limite_et_liste, clavier, sauvegarde_protegee, tout_effacer, reprise_protegee):
+    for essai in [partage_recu, raccourcis_de_l_icone, ecran_recree, reprise, soleils_de_l_accueil, hors_ligne, journal_emporte, limite_et_liste, clavier, sauvegarde_protegee, tout_effacer, reprise_protegee, *([toute_seule] if ancienne else [])]:
         try:
             essai()
         except Exception as e:

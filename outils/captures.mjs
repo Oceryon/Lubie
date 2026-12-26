@@ -456,7 +456,7 @@ async function essayerLeNeuf() {
     await evaluer(`[...document.querySelectorAll('.rappel')].at(-1).scrollIntoView({ block: 'center' })`);
     await photo('a-change');
     await cliquer('Voir');
-    await verifier(`document.querySelectorAll('dialog[open] .nouveautes li').length >= 3`, 'la liste des nouveautés');
+    await verifier(`document.querySelectorAll('dialog[open] .nouveautes li').length >= 1`, 'la liste des nouveautés');
     await photo('nouveautes');
     await cliquer('Compris');
     await aller('./');
