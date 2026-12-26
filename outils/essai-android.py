@@ -306,6 +306,8 @@ def toute_seule():
         while version() == "1.0.0":
             assert time.time() < fin, f"la nouvelle version ne s'est pas installée : {journal()[-800:]}"
             time.sleep(2)
+        # Le numéro change avant la fin du remplacement, et Android ferme aussitôt une appli rouverte trop tôt (« currently frozen »).
+        time.sleep(8)
         assert "PendingUserAction" not in journal(), f"Android a demandé une confirmation : {journal()[-600:]}"
 
     def accueil():
