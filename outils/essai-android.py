@@ -189,6 +189,29 @@ def reprise():
     dire("Une sauvegarde se reprend dans une appli neuve")
 
 
+def bandeau(image):
+    """Le message du bas, reconnu à son fond sombre : une colonne pleine, plus haute que n'importe quelle lettre. En thème clair."""
+    large, haut = (int.from_bytes(image[i:i + 4], "little") for i in (0, 4))
+    points = image[len(image) - large * haut * 4:]
+    for x in range(large // 10, large * 4 // 10, large // 100):
+        suite = 0
+        for y in range(haut * 70 // 100, haut * 88 // 100):
+            d = (y * large + x) * 4
+            bord = (y * large + large // 50) * 4  # Clair dans Lubie, sombre sur l'écran d'accueil.
+            suite = suite + 1 if sum(points[d:d + 3]) < 130 and sum(points[bord:bord + 3]) > 600 else 0
+            if suite > haut // 45:
+                return True
+    return False
+
+
+def voir_le_message():
+    """« uiautomator » attend un écran immobile : juste après l'ouverture il peut rester bloqué huit secondes, plus que le message. L'image, elle, vient tout de suite."""
+    fin = time.time() + 25
+    while not bandeau(adb("exec-out", "screencap", binaire=True)):
+        assert time.time() < fin, "l'appui sur le soleil n'a pas été confirmé"
+        time.sleep(0.5)
+
+
 def soleils_de_l_accueil():
     """Posés depuis les réglages, ils notent l'humeur d'un appui, appli fermée ou ouverte."""
     rouvrir("Réglages")
@@ -214,17 +237,7 @@ def soleils_de_l_accueil():
         time.sleep(2)
     capturer("17-soleils")
     toucher("Au plus haut")
-    try:
-        attendre("Noté : au plus haut", 20)
-    except AssertionError:
-        # Le message dure sept secondes, et ce simulateur met parfois autant à décrire l'écran. Deux fois de suite, ce serait un défaut.
-        dire("La confirmation du soleil n'a pas été vue, deuxième appui")
-        adb("shell", "input", "keyevent", "HOME")
-        time.sleep(2)
-        adb("shell", "am", "kill", APPLI)
-        toucher("Au plus haut")
-        attendre("Noté : au plus haut", 20)
-    attendre("Annuler")
+    voir_le_message()
     capturer("18-note")
     toucher("Bilan")
     adb("shell", "input", "keyevent", "HOME")
