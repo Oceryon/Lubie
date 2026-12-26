@@ -25,9 +25,22 @@ public class MainActivity : MauiAppCompatActivity
     {
         base.OnCreate(etat);
         PoserLesRaccourcis();
+        Reveil.Prevoir(this, Reveil.ChaqueJour);
         SuivreLeClavier();
         // Rouverte depuis les applis récentes, l'activité reçoit encore son ancien message : il a déjà servi.
         if (etat is null && Intent is { } message && !message.Flags.HasFlag(ActivityFlags.LaunchedFromHistory)) Recevoir(message);
+    }
+
+    protected override void OnStart()
+    {
+        base.OnStart();
+        Reveil.Versions.Montrer(true);
+    }
+
+    protected override void OnStop()
+    {
+        Reveil.Versions.Montrer(false);
+        base.OnStop();
     }
 
     /// <summary>

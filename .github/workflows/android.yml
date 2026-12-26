@@ -31,33 +31,52 @@ jobs:
           MOT_DE_PASSE: ${{ secrets.CLE_ANDROID_MOT_DE_PASSE }}
         run: |
           base64 -d <<< "$CLE" > "$RUNNER_TEMP/cle.p12"
-          dotnet publish src/Lubie.Android -c Release --nologo -o publication/android \
-            -p:JavaSdkDirectory="$JAVA_HOME_21_X64" -p:AndroidSdkDirectory="$ANDROID_HOME" \
-            -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$RUNNER_TEMP/cle.p12" -p:AndroidSigningKeyAlias=thymos \
-            -p:AndroidSigningStorePass=env:MOT_DE_PASSE -p:AndroidSigningKeyPass=env:MOT_DE_PASSE
+          compiler() {
+            dotnet publish src/Lubie.Android -c Release --nologo -o "publication/$1" "${@:2}" \
+              -p:JavaSdkDirectory="$JAVA_HOME_21_X64" -p:AndroidSdkDirectory="$ANDROID_HOME" \
+              -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$RUNNER_TEMP/cle.p12" -p:AndroidSigningKeyAlias=thymos \
+              -p:AndroidSigningStorePass=env:MOT_DE_PASSE -p:AndroidSigningKeyPass=env:MOT_DE_PASSE
+            mv publication/"$1"/*-Signed.apk "$1.apk"
+          }
+          compiler Lubie
+          # La même appli, qui se croit ancienne : elle doit trouver la version publiée et s'installer seule. Jamais publiée.
+          compiler Ancienne -p:Version=1.0.0
           rm "$RUNNER_TEMP/cle.p12"
-          mv publication/android/*-Signed.apk Lubie.apk
       - name: Vérifier la signature et les permissions
         run: |
           outils=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$outils/apksigner" verify --print-certs Lubie.apk
           "$outils/aapt2" dump badging Lubie.apk | grep -E "^package|dkVersion|native-code"
-          "$outils/aapt2" dump permissions Lubie.apk | tee permissions.txt
+          "$outils/aapt2" dump permissions Lubie.apk | grep -o "name='[^']*'" | sort | tee permissions.txt
+          # Internet sert aux nouvelles versions. Une bibliothèque qui demanderait une permission de plus se verrait ici.
+          diff permissions.txt - <<'FIN'
+          name='android.permission.ACCESS_NETWORK_STATE'
+          name='android.permission.INTERNET'
+          name='android.permission.REQUEST_INSTALL_PACKAGES'
+          name='android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION'
+          name='io.github.oceryon.thymos.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+          FIN
           "$outils/aapt2" dump xmltree --file AndroidManifest.xml Lubie.apk > manifeste.txt
           grep -q "InitializationProvider" manifeste.txt
           if grep -q "EmojiCompatInitializer" manifeste.txt; then echo "Le lien avec les services Google est revenu"; exit 1; fi
-          # La promesse faite dans l'appli : pas d'accès à Internet.
-          if grep -q "android.permission.INTERNET" permissions.txt; then echo "La permission Internet est revenue"; exit 1; fi
+          grep -q "networkSecurityConfig" manifeste.txt
+          # La promesse faite dans l'appli : un seul fichier va sur Internet, et il ne connaît pas le carnet.
+          if grep -rlE "HttpClient\b|WebRequest|\bSocket\b" src --include=*.cs --include=*.razor | grep -v "^src/Lubie.Coeur/MiseAJour.cs$"; then echo "Du code va sur Internet ailleurs que dans MiseAJour.cs"; exit 1; fi
+          if grep -nE "Carnet\b|IStockage|Humeur|Envie" src/Lubie.Coeur/MiseAJour.cs; then echo "La mise à jour touche au carnet"; exit 1; fi
           ls -l Lubie.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: apk
           path: Lubie.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ancienne
+          path: Ancienne.apk
 
   essai:
     needs: apk
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -75,6 +94,9 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: apk
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ancienne
       - name: Prendre la version publiée, pour essayer la mise à jour, et le carnet d'exemple
         env:
           GH_TOKEN: ${{ github.token }}
@@ -94,7 +116,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: python3 outils/essai-android.py Lubie.apk captures Precedente.apk
+          script: python3 outils/essai-android.py Lubie.apk captures Precedente.apk Ancienne.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:

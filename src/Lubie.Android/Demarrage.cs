@@ -53,6 +53,12 @@ public sealed class PagePrincipale : ContentPage
         SafeAreaEdges = SafeAreaEdges.All;
         this.SetAppThemeColor(BackgroundColorProperty, Clair, Sombre);
         _vue = new BlazorWebView { HostPage = "wwwroot/index.html" };
+        // La page qui montre le carnet n'a pas droit à Internet, comme quand Lubie n'en avait pas la permission.
+        _vue.BlazorWebViewInitialized += (_, e) =>
+        {
+            e.WebView.Settings.BlockNetworkLoads = true;
+            global::Android.Util.Log.Info("Lubie", $"Page coupée d'Internet : {e.WebView.Settings.BlockNetworkLoads}");
+        };
         _vue.SetAppThemeColor(BackgroundColorProperty, Clair, Sombre);
         _vue.RootComponents.Add(new RootComponent { Selector = "#app", ComponentType = typeof(Racine) });
         Content = _vue;
@@ -100,9 +106,16 @@ public sealed class PagePrincipale : ContentPage
 
 internal sealed class Telephone : IAppareil
 {
-    public string OuSontLesDonnees => "Tout reste sur ce téléphone, dans l'appli. La désinstaller efface le carnet.";
+    public Telephone(Feuilles feuilles, Moment moment, Messages messages)
+    {
+        Versions = new MiseAJour(new Installateur(), new HttpClientHandler { AllowAutoRedirect = false }, Path.Combine(FileSystem.CacheDirectory, "versions"),
+            Nouveautes.Version, TimeProvider.System, () => feuilles.Ouverte || moment.Ecrit);
+        Versions.Dit += texte => messages.Dire(texte);
+    }
 
-    public string PageDesVersions => "https://github.com/Oceryon/Lubie/releases/latest";
+    public MiseAJour Versions { get; }
+
+    public string OuSontLesDonnees => "Tout reste sur ce téléphone, dans l'appli. La désinstaller efface le carnet.";
 
     public bool SaitPoserLesSoleils => true;
 

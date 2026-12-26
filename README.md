@@ -25,7 +25,7 @@ Pas de notifications, pas de séries de jours à ne pas casser, pas de compte.
 
 ## Tes données
 
-Elles restent sur ton appareil. Lubie n'a pas de serveur et n'envoie rien : l'appli Android ne demande même pas l'accès à Internet, et la version web ne peut joindre que l'adresse d'où elle vient.
+Elles restent sur ton appareil. Lubie n'a pas de serveur et n'envoie rien de ton carnet, à personne. La version web ne peut joindre que l'adresse d'où elle vient. L'appli Android n'a accès à Internet que pour ses mises à jour : elle demande à GitHub le numéro de la dernière version, et la télécharge. GitHub voit alors ton adresse IP, comme tout site que tu visites, et rien d'autre. Un seul fichier du code s'en charge ([`MiseAJour.cs`](src/Lubie.Coeur/MiseAJour.cs)), il ne connaît pas le carnet, et la page qui montre le carnet reste coupée d'Internet. Le réglage « Se mettre à jour toute seule » arrête tout cela.
 
 La contrepartie : personne n'en a de copie. Fais une sauvegarde de temps en temps (Réglages, « Tes données ») ; Lubie te le rappelle à l'écran au bout d'un mois. Le fichier contient tous les profils ; il est lisible, sauf si tu le protèges par un mot de passe (AES-GCM 256, clé tirée du mot de passe par PBKDF2). Perdu, ce mot de passe ne se retrouve pas. La version web et l'appli Android ne se parlent pas ; la sauvegarde permet de passer de l'une à l'autre.
 
@@ -34,7 +34,7 @@ Plusieurs profils peuvent cohabiter sur un appareil, mais ils ne sont pas verrou
 ## Installer
 
 - **iPhone** : ouvre [la version web](https://oceryon.github.io/Lubie/) dans Safari, puis Partager, « Sur l'écran d'accueil ». Sans cela, Safari peut effacer les données d'un site resté sept jours sans visite.
-- **Android** : dans ton navigateur, télécharge le fichier `.apk` de la [dernière version](https://github.com/Oceryon/Lubie/releases/latest) et ouvre-le. Android demandera d'autoriser l'installation depuis ce navigateur. Un lien touché dans une autre application s'ouvre parfois dans son navigateur intégré, où le téléchargement peut rester bloqué à la fin : copie alors l'adresse dans ton navigateur, ouvert à part. Il faut Android 8 ou plus récent.
+- **Android** : dans ton navigateur, télécharge le fichier `.apk` de la [dernière version](https://github.com/Oceryon/Lubie/releases/latest) et ouvre-le. Android demandera d'autoriser l'installation depuis ce navigateur. Un lien touché dans une autre application s'ouvre parfois dans son navigateur intégré, où le téléchargement peut rester bloqué à la fin : copie alors l'adresse dans ton navigateur, ouvert à part. Il faut Android 8 ou plus récent. Ensuite, Lubie se met à jour toute seule quand tu ne t'en sers pas : Android demande ton accord une fois (« Autoriser cette source »), ou à chaque version avant Android 12.
 - **Ordinateur** : la version web s'installe depuis la barre d'adresse de Chrome ou d'Edge.
 
 Une fois ouverte, la version web marche sans réseau.

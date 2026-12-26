@@ -12,7 +12,7 @@
 @if (Humeur is { } humeur)
 {
     <Choix T="int?" Libelle="Ton énergie" Options="Listes.Energies" Valeur="humeur.Energie" ValeurChanged="NoterEnergie" />
-    @if (_ecrit)
+    @if (Moment.Ecrit)
     {
         <div class="mot">
             <ChoixCauses @bind-Valeur="_causes" />
@@ -122,6 +122,7 @@
 </section>
 
 <RappelSauvegarde />
+<NouvelleVersion />
 <QuoiDeNeuf />
 
 <FeuilleJour @ref="_jour" />
@@ -133,9 +134,14 @@
     private FeuilleIdees _idees = null!;
     private FeuilleEnvie _fiche = null!;
     private const int ReportsAvantDeDemander = 3;
-    private bool _ecrit;
     private string _mot = "";
     private Causes _causes;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Moment.Ecrit = false;
+    }
 
     private Humeur? Humeur => Carnet.HumeurRecente;
 
@@ -143,11 +149,11 @@
 
     private Task NoterEnergie(int? energie) => Carnet.NoterHumeur(Humeur!.Niveau, energie);
 
-    private void EcrireUnMot() => (_ecrit, _mot, _causes) = (true, Humeur?.Note ?? "", Humeur?.Causes ?? Causes.Aucune);
+    private void EcrireUnMot() => (Moment.Ecrit, _mot, _causes) = (true, Humeur?.Note ?? "", Humeur?.Causes ?? Causes.Aucune);
 
     private async Task GarderLeMot()
     {
-        _ecrit = false;
+        Moment.Ecrit = false;
         if (Humeur is { } humeur) await Carnet.NoterHumeur(humeur.Niveau, note: _mot, causes: _causes);
     }
 

@@ -18,8 +18,8 @@ public interface IAppareil
     void SuivreLeTheme(Theme theme) { }
     /// <summary>Ce qui menace le carnet sur cet appareil, dit à la personne ; vide si rien ne le menace.</summary>
     Task<string?> MiseEnGarde() => Task.FromResult<string?>(null);
-    /// <summary>Où trouver une version plus récente, quand l'appli ne se met pas à jour seule.</summary>
-    string? PageDesVersions => null;
+    /// <summary>Ce qui met Lubie à jour ; absent là où l'appareil s'en charge, comme un navigateur.</summary>
+    MiseAJour? Versions => null;
     /// <summary>Vrai si l'écran d'accueil peut recevoir de quoi noter son humeur d'un appui.</summary>
     bool SaitPoserLesSoleils => false;
     /// <summary>Propose de les y poser ; faux si l'écran d'accueil refuse.</summary>
@@ -122,6 +122,8 @@ public sealed class Moment
     public Compagnie Compagnie { get; set; }
     public bool Gratuit { get; set; }
     public HashSet<string> DejaVues { get; } = [];
+    /// <summary>Un mot sur l'humeur est en train de s'écrire.</summary>
+    public bool Ecrit { get; set; }
     /// <summary>Le jour où la personne n'a pas voulu qu'on lui rappelle un bon moment.</summary>
     public DateOnly? SansBonMoment { get; set; }
 }
